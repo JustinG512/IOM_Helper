@@ -3,79 +3,64 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>IOM Planner — Save Analyzer, World Gates &amp; Drone Loadouts</title>
+  <title>IOM Helper</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600;700&amp;family=IBM+Plex+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="./css/styles.css" />
 </head>
 <body>
-  <header class="topbar">
-    <div class="topbar-inner">
-      <a href="#overview" class="brand" id="brand-home">
+  <div class="app-shell">
+    <aside class="sidebar">
+      <a href="#overview" class="sidebar-brand" id="brand-home">
         <img id="brand-logo" class="pixel" alt="IOM" />
-        <div>
-          <span class="brand-title">IOM Planner</span>
-          <span class="brand-sub">Save Analyzer, World Gates &amp; 0–5 Drone Loadouts (OB1–75)</span>
-        </div>
+        <span class="sidebar-title">IOM Helper</span>
       </a>
-
-      <div class="top-actions">
-        <span id="active-save-pill" class="badge badge-cyan mono">OB65 • W3 • 4D</span>
-        <button class="btn btn-gold" id="btn-toggle-import">
-          <img id="btn-import-icon" class="pixel" alt="" />
-          <span>Import Save / Presets</span>
-        </button>
-        <a class="btn" href="https://shminer.miraheze.org/wiki/Obelisk_Miner_Wiki" target="_blank" rel="noopener">
-          <span>Wiki ↗</span>
-        </a>
+      <nav class="sidebar-nav" id="sidebar-nav" aria-label="Game menus"></nav>
+      <div class="sidebar-foot">
+        <a href="https://shminer.miraheze.org/wiki/Obelisk_Miner_Wiki" target="_blank" rel="noopener">Obelisk Miner Wiki ↗</a>
       </div>
-    </div>
+    </aside>
 
-    <div class="tabbar-wrap">
-      <nav class="nav-pills" id="nav-pills" aria-label="Planner sections"></nav>
-    </div>
-  </header>
-
-  <main class="container" id="top">
-    <!-- Collapsible ExportStats JSON Importer & 7-Stage Preset Switcher -->
-    <section class="import-drawer" id="import-drawer">
-      <div class="import-header">
-        <div>
-          <h2 style="font-size:1.02rem;color:var(--text-main);font-weight:700;">Load In-Game ExportStats JSON</h2>
-          <p style="font-size:0.77rem;color:var(--text-muted);margin-top:2px;">
-            In Idle Obelisk Miner: open <strong>Stats → Export Stats</strong> (or enter code <code>EXPORTSTATS</code>) and press <strong>Ctrl+V</strong> anywhere on this page — everything resets automatically.
-          </p>
+    <div class="workspace">
+      <header class="util-bar">
+        <div class="util-save-info" id="active-save-summary">No save loaded</div>
+        <div class="util-actions">
+          <button class="btn" id="btn-toggle-import" type="button">Import Save</button>
+          <button class="btn btn-quiet" id="btn-clear-save" type="button" style="display:none;">Clear</button>
+          <a class="btn btn-quiet" href="https://shminer.miraheze.org/wiki/Obelisk_Miner_Wiki" target="_blank" rel="noopener">Wiki ↗</a>
         </div>
-        <button class="btn" id="btn-close-import">Close</button>
-      </div>
+      </header>
 
-      <div class="preset-bar" id="preset-bar"></div>
-
-      <textarea id="export-input" class="import-textarea" spellcheck="false" placeholder='Paste {"stats":{...},"time":...,"version":"v2.2.62"} here...'></textarea>
-      <div class="import-controls">
-        <span id="import-status" class="import-msg" style="color:var(--emerald);">Save loaded.</span>
-        <div style="display:flex;gap:8px;">
-          <button class="btn" id="btn-paste-clip">Paste Clipboard</button>
-          <button class="btn btn-primary" id="btn-analyze">Analyze Save</button>
+      <section class="import-bar" id="import-drawer" aria-label="Import ExportStats JSON">
+        <div class="import-bar-head">
+          <div class="import-bar-title">
+            <strong>Paste ExportStats JSON</strong>
+            <span>Stats → Export Stats (or code <code>EXPORTSTATS</code>), then paste or press Ctrl+V anywhere.</span>
+          </div>
+          <button class="btn btn-quiet" id="btn-close-import" type="button">Close</button>
         </div>
-      </div>
-    </section>
+        <textarea id="export-input" class="import-textarea" spellcheck="false" placeholder='{"stats":{"obelisk_level":...},"time":...,"version":"v2.2.62"}'></textarea>
+        <div class="import-bar-foot">
+          <div class="sample-row" id="preset-bar"></div>
+          <div class="import-btns">
+            <span id="import-status" class="import-msg"></span>
+            <button class="btn" id="btn-paste-clip" type="button">Paste Clipboard</button>
+            <button class="btn btn-primary" id="btn-analyze" type="button">Load Save</button>
+          </div>
+        </div>
+      </section>
 
-    <!-- Active Tab View Host -->
-    <div id="tab-host"></div>
-
-    <footer class="footer">
-      Data &amp; sprites sourced from the <a href="https://shminer.miraheze.org/wiki/Obelisk_Miner_Wiki" target="_blank" rel="noopener">Idle Obelisk Miner Wiki</a> • Idle Obelisk Miner by Checkbox Entertainment.
-    </footer>
-  </main>
+      <main class="main-content" id="tab-host"></main>
+    </div>
+  </div>
 
   <script>
     if (window.location.protocol === 'file:') {
       document.getElementById('tab-host').innerHTML =
-        '<section class="panel" style="border-color:var(--gold);">' +
-        '<h2 style="font-size:1rem;color:var(--gold);margin-bottom:6px;">Local File Protocol Detected (file://)</h2>' +
-        '<p style="font-size:0.82rem;color:var(--text-main);line-height:1.5;">Browser security blocks ES Modules over <code>file://</code>. Serve this folder locally with <code>npx serve .</code> (or open your live <strong>GitHub Pages URL</strong>), or open <a href="./legacy/standalone-v1.html" style="color:var(--cyan);">legacy/standalone-v1.html</a> for offline <code>file://</code> mode.</p>' +
+        '<section class="box" style="border-color:var(--amber);">' +
+        '<div class="box-head"><h2>Local File Protocol (file://)</h2></div>' +
+        '<div class="box-body" style="font-size:0.84rem;">Serve this directory locally (<code>npx serve .</code>) or use the GitHub Pages URL so ES modules can load.</div>' +
         '</section>';
     }
   </script>

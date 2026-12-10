@@ -1,5 +1,6 @@
-// Overview Tab (Hero Arena, Boss Sim, Gate Sequence, Do Now Cards, Loadouts & 12-System Summary)
+// Overview Tab — 0-Import Landing Screen & Grounded World 1–4 Progression Workspace
 import { UI } from '../data/ui-sprites.js';
+import { SAMPLE_SAVES } from '../data/sample-saves.js';
 import { OBELISKS } from '../data/obelisks.js';
 import { VEINS, STATUE_DEFS } from '../data/construct.js';
 import { DRONES } from '../data/drones.js';
@@ -11,15 +12,144 @@ import { simulateNextObelisk } from '../engine/combat-sim.js';
 import { buildGateSequence, buildMonumentReadiness } from '../engine/gate-sequence.js';
 import { buildRoadmapCards } from '../engine/roadmap.js';
 import { renderMiniDroneStrip } from './drone-strip.js';
-import { buildLoadoutsSectionHtml, bindLoadoutsEvents } from './drones-tab.js';
 
-function chkBadge(state) {
-  if (state === 'done') return '<span class="chk-mark is-done">✓ Done</span>';
-  if (state === 'todo') return '<span class="chk-mark is-todo">✗ Todo</span>';
+function chkBadge(itemState) {
+  if (itemState === 'done') return '<span class="chk-mark is-done">✓ Done</span>';
+  if (itemState === 'todo') return '<span class="chk-mark is-todo">✗ Todo</span>';
   return '<span class="chk-mark is-lock">Gated</span>';
 }
 
+function renderZeroImportOverview(container, store) {
+  const refMenus = [
+    { id: 'drones', name: 'Drone Setups', sub: '5 Slot Unlocks, 7 Loadouts & 11 Suits', icon: UI.btnDrones },
+    { id: 'construct', name: 'Construct', sub: 'World Monuments, 27 Statues & 21 Veins', icon: UI.btnConstruct },
+    { id: 'pets', name: 'Pets', sub: '16 Pets, Skins, Quests & Level Caps', icon: UI.btnPets },
+    { id: 'stargazing', name: 'Stargazing', sub: '23 Constellations & 30 Black Hole Levels', icon: UI.btnStargazing },
+    { id: 'fishing', name: 'Fishing', sub: 'Docks 1–11, Fish Cards & Tributes', icon: UI.btnFishing },
+    { id: 'arch', name: 'Archaeology', sub: '37 Idols across Ascension 0, 1 & 2', icon: UI.btnArch },
+    { id: 'skills', name: 'Skill Tree', sub: '66 Skill Nodes & Obelisk Unlocks', icon: UI.btnSkills },
+    { id: 'challenges', name: 'Challenges', sub: 'OB 1–75 Timeline, Divine & W4 Quests', icon: UI.btnChallenges },
+  ];
+
+  container.innerHTML = `
+    <div class="empty-import-wrap">
+      <section class="box">
+        <div class="box-head">
+          <div class="box-title">
+            <img class="pixel" src="${UI.btnObelisk}" alt="" />
+            <span>Import ExportStats Save</span>
+          </div>
+          <span class="mono" style="font-size:0.72rem;color:var(--text-dim);">Worlds 1–4 • OB 1–75 • 0–5 Drones</span>
+        </div>
+        <div class="box-body" style="display:flex;flex-direction:column;gap:10px;">
+          <p style="font-size:0.8rem;color:var(--text-muted);">
+            In Idle Obelisk Miner, open <strong>Stats → Export Stats</strong> (or enter code <code class="mono">EXPORTSTATS</code>), then paste below or press <strong>Ctrl+V</strong> anywhere on this page.
+          </p>
+          <textarea id="zero-import-textarea" class="import-textarea" style="height:105px;" spellcheck="false" placeholder='Paste {"stats":{"obelisk_level":...},"time":...,"version":"v2.2.62"} here...'></textarea>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+            <span id="zero-import-status" class="import-msg" style="color:var(--text-muted);">Saved locally in your browser only when you paste your own export.</span>
+            <div style="display:flex;gap:6px;">
+              <button class="btn" id="zero-btn-clip" type="button">Paste Clipboard</button>
+              <button class="btn btn-primary" id="zero-btn-load" type="button">Load Save</button>
+            </div>
+          </div>
+          <div style="border-top:1px solid var(--border);padding-top:10px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+            <span style="font-size:0.74rem;color:var(--text-muted);margin-right:2px;">Or preview a sample stage:</span>
+            ${SAMPLE_SAVES.map(pr => `
+              <button class="btn btn-quiet" type="button" data-zero-preset="${pr.key}" title="${pr.label}">
+                ${pr.shortLabel}
+              </button>
+            `).join('')}
+          </div>
+        </div>
+      </section>
+
+      <section class="box">
+        <div class="box-head">
+          <div class="box-title">
+            <img class="pixel" src="${UI.btnStats}" alt="" />
+            <span>Browse Reference Tables (No Save Required)</span>
+          </div>
+        </div>
+        <div class="menu-progress-grid">
+          ${refMenus.map(m => `
+            <a class="menu-prog-cell" href="#${m.id}" data-goto-tab="${m.id}">
+              <div class="menu-prog-top">
+                <span class="menu-prog-name"><img class="pixel" src="${m.icon}" alt="" /> ${m.name}</span>
+                <span class="mono" style="font-size:0.7rem;color:var(--text-dim);">→</span>
+              </div>
+              <div class="menu-prog-sub">${m.sub}</div>
+            </a>
+          `).join('')}
+        </div>
+      </section>
+    </div>
+  `;
+
+  const txtEl = container.querySelector('#zero-import-textarea');
+  const msgEl = container.querySelector('#zero-import-status');
+
+  function applyRaw(raw) {
+    try {
+      store.parseAndApplyRawJson(raw);
+    } catch (err) {
+      msgEl.textContent = 'Invalid ExportStats JSON: ' + err.message;
+      msgEl.style.color = 'var(--red)';
+    }
+  }
+
+  txtEl.addEventListener('paste', e => {
+    const clip = e.clipboardData || window.clipboardData;
+    const pasted = clip ? clip.getData('text') : '';
+    if (pasted && pasted.trim()) {
+      e.preventDefault();
+      txtEl.value = pasted.trim();
+      applyRaw(pasted);
+    }
+  });
+
+  container.querySelector('#zero-btn-load').addEventListener('click', () => {
+    if (!txtEl.value.trim()) {
+      txtEl.focus();
+      msgEl.textContent = 'Paste your ExportStats JSON into the box first.';
+      msgEl.style.color = 'var(--amber)';
+      return;
+    }
+    applyRaw(txtEl.value);
+  });
+
+  container.querySelector('#zero-btn-clip').addEventListener('click', async () => {
+    try {
+      const text = await navigator.clipboard.readText();
+      if (text) {
+        txtEl.value = text.trim();
+        applyRaw(text);
+      }
+    } catch (err) {
+      txtEl.focus();
+      msgEl.textContent = 'Press Ctrl+V inside the box.';
+      msgEl.style.color = 'var(--amber)';
+    }
+  });
+
+  container.querySelectorAll('[data-zero-preset]').forEach(btn => {
+    btn.addEventListener('click', () => store.loadPreset(btn.getAttribute('data-zero-preset')));
+  });
+
+  container.querySelectorAll('[data-goto-tab]').forEach(link => {
+    link.addEventListener('click', e => {
+      e.preventDefault();
+      store.setTab(link.getAttribute('data-goto-tab'));
+    });
+  });
+}
+
 export function renderOverviewTab(container, state, store) {
+  if (!state.hasSave) {
+    renderZeroImportOverview(container, store);
+    return;
+  }
+
   const s = state.exportData.stats || {};
   const sim = simulateNextObelisk(s, state.activeBuffs);
   const { ob, nextOb, worlds, obGate, boss } = sim;
@@ -39,308 +169,250 @@ export function renderOverviewTab(container, state, store) {
   const totalRelics = arrSum(s.relics_array);
   const divRelics = (s.relics_array?.[15] || 0) + (s.relics_array?.[26] || 0) + (s.relics_array?.[27] || 0) + (s.relics_array?.[28] || 0) + (s.relics_array?.[30] || 0);
 
-  let phaseHeadline = '';
-  if (worlds === 1 && ob < 19) phaseHeadline = 'Unlock Early Drones, Bombs & Fuel → Reach OB19 Construct';
-  else if (worlds === 1) phaseHeadline = 'Finish 9 W1 Statues & 39+ Challenges → Unlock World 2';
-  else if (worlds === 2) phaseHeadline = 'Platinize W1 Statues, 3rd Drone & Early Fishing → Unlock World 3';
-  else if (worlds === 3 && ob < 64) phaseHeadline = 'Clear W3 Speed Penalty, Get 4th Drone (Cthulhu T2) → Push OB64';
-  else if (worlds === 3) phaseHeadline = 'Finish Pre-W4 Prep → Unlock World 4 Monument → Beat OB66';
-  else if (ob < 70) phaseHeadline = 'Clear World 4 Quests (-80% Speed) & 5th Drone → Unlock OB70 Arcanist';
-  else phaseHeadline = 'World 4 Arcanist, Spells & Ascension 2 Mastery';
-
   const hamRem = sim.expHamActive ? ` • ${sim.hamRemDays}d on save` : '';
   const primRem = sim.expPrimalActive ? ` • ${sim.primalRemDays}d on save` : '';
   const cakeRem = sim.expCakeActive ? ` • ${sim.cakeRemDays}d on save` : '';
 
   const gateSeq = buildGateSequence(s);
+  const readiness = buildMonumentReadiness(s);
+  const doneGates = readiness.gates.filter(g => g.done).length;
+
   const recs = buildRoadmapCards(s, state.playMode);
   const actionableCount = recs.filter(r => !r.blocked).length;
   const blockedCount = recs.filter(r => r.blocked).length;
-  const blockedTabLabel = worlds < 4
-    ? `Gated by World ${worlds + 1}+ (${blockedCount})`
-    : `Gated by OB70+ (${blockedCount})`;
   const shownRecs = recs.filter(r => {
     if (state.oracleFilter === 'actionable') return !r.blocked;
     if (state.oracleFilter === 'blocked') return r.blocked;
     return true;
   });
 
-  const readiness = buildMonumentReadiness(s);
-  const doneGates = readiness.gates.filter(g => g.done).length;
   const systemsModel = buildSystemsSummary(s, worlds, droneCount);
+
+  const combatTagCls = sim.realisticNow ? 'tag-green' : (sim.canPierce ? 'tag-amber' : 'tag-red');
+  const combatTagText = sim.realisticNow
+    ? `KILLABLE (${sim.attemptsNeeded} ${sim.attemptsNeeded === 1 ? 'try' : 'tries'})`
+    : (sim.canPierce
+      ? `${fmt(sim.attemptsNeeded, 1)} FIGHTS${obGate.gated ? ` (W${obGate.reqWorld} GATE)` : ''}`
+      : `ARMOR WALL (${sim.armorRatioPct.toFixed(1)}%)`);
 
   container.innerHTML = `
     <div class="tab-view">
-      <!-- 1. HERO ARENA & OBELISK COMBAT SIMULATOR -->
-      <section class="hero-grid" id="sec-overview">
-        <div class="panel hero-main" id="hero-main">
-          <div class="obelisk-stage">
-            <img class="obelisk-sprite pixel" src="${obSprite}" alt="Obelisk ${nextOb}" />
-            ${equippedDrones.map((d, i) => `<img class="orbit-drone d${i} pixel" src="${d.img}" title="Equipped: ${d.name} (Grade ${s[d.key + '_fuel_grade'] || 0})" />`).join('')}
-            <div class="stage-badge mono">${obGate.maxCleared ? 'OB 75 MAXED' : (obGate.gated ? `OB ${nextOb} (W${obGate.reqWorld} GATED)` : `TARGET: OB ${nextOb}`)}</div>
-          </div>
-          <div class="hero-info">
-            <div class="meta-badges">
-              <span class="badge badge-purple"><img class="pixel" src="${UI.btnObelisk}" alt="" /> Obelisk ${ob} Cleared</span>
-              <span class="badge badge-cyan"><img class="pixel" src="${curZone.img}" alt="" /> World ${worlds}/4 • Floor ${curFloor} (${curZone.zone})</span>
-              <span class="badge badge-green"><img class="pixel" src="${UI.droneCountIcon}" alt="" /> ${droneCount}/5 Drones${ob < 18 ? ' (Fuel @ OB18)' : ''}</span>
-              ${worlds < 4 ? `<span class="badge badge-blocker"><img class="pixel" src="${UI['w' + (worlds + 1) + 'Monument'] || UI.w4Monument}" alt="" /> Gate: World ${worlds + 1} Monument</span>` : `<span class="badge badge-green">All 4 Worlds Open</span>`}
-              <span class="badge"><span class="mono">${state.exportData.version || 'v2.2'}</span> • ${expTime}</span>
+      <!-- 1. COMPACT ACCOUNT & OBELISK COMBAT ROW -->
+      <section class="overview-top">
+        <div class="box">
+          <div class="box-head">
+            <div class="box-title">
+              <img class="pixel" src="${UI.btnObelisk}" alt="" />
+              <span>Account Snapshot</span>
             </div>
-            <h1 class="hero-headline">
-              World ${worlds} (OB${ob}) <span>→ ${phaseHeadline}</span>
-            </h1>
-            <div class="kpi-strip">
-              <div class="kpi-box">
-                <span class="kpi-label"><img class="pixel" src="${UI.pickaxeDmg}" alt="" /> Pickaxe Dmg</span>
-                <span class="kpi-val">${fmt(s.pickaxe_damage)}</span>
-                <span class="kpi-sub">Pickaxe Lv ${s.regular_upgrades_array?.[0] || 0}/171</span>
+            <div class="box-meta">
+              <span>${state.exportData.version || 'Export'} • ${expTime}</span>
+            </div>
+          </div>
+          <div class="account-stage-row">
+            <div class="ob-thumb">
+              <img class="pixel" src="${obSprite}" alt="Obelisk ${nextOb}" />
+            </div>
+            <div style="min-width:0;">
+              <div style="font-weight:700;font-size:0.92rem;color:var(--text);">
+                World ${worlds} • Obelisk ${ob} Cleared
               </div>
-              <div class="kpi-box">
-                <span class="kpi-label"><img class="pixel" src="${UI.bombDmg}" alt="" /> Bomb Dmg</span>
-                <span class="kpi-val">${fmt(s.bomb_damage)}</span>
-                <span class="kpi-sub">Cap: ${fmt(s.bomb_capacity, 0)}</span>
+              <div style="font-size:0.76rem;color:var(--text-muted);margin-top:2px;">
+                Floor ${curFloor} (${curZone.zone}) • ${worlds < 4 ? `Next Monument: World ${worlds + 1}` : `World 4 Quests: ${s.world_4_quest_progress || 0}/30`}
               </div>
-              <div class="kpi-box">
-                <span class="kpi-label"><img class="pixel" src="${UI.gameSpeed}" alt="" /> Game Speed</span>
-                <span class="kpi-val">${(s.game_speed_multi || 1).toFixed(2)}x</span>
-                <span class="kpi-sub">${worlds === 3 ? 'W4 adds -80% Debuff' : (worlds === 4 ? `WQ ${s.world_4_quest_progress || 0}/30` : `World ${worlds} Active`)}</span>
+            </div>
+            ${equippedDrones.length ? `
+              <div class="eq-drone-inline" title="Equipped Drones">
+                ${equippedDrones.map(d => `<img class="pixel" src="${d.img}" title="${d.name} (Gr ${s[d.key + '_fuel_grade'] || 0})" alt="${d.name}" />`).join('')}
               </div>
-              <div class="kpi-box">
-                <span class="kpi-label"><img class="pixel" src="${UI.btnPets}" alt="" /> Pet Levels</span>
-                <span class="kpi-val">${totalPetLvls}</span>
-                <span class="kpi-sub">${ob < 17 ? 'Unlocks @ OB17' : (worlds < 4 ? 'Rhino gated by W4/OB70' : `${Math.max(0, 340 - totalPetLvls)} to Rhino`)}</span>
-              </div>
-              <div class="kpi-box">
-                <span class="kpi-label"><img class="pixel" src="${UI.divineChest}" alt="" /> Divine Relics</span>
-                <span class="kpi-val">${divRelics}</span>
-                <span class="kpi-sub">${fmt(totalRelics, 0)} chests (${divRelics > 0 ? `1/${Math.round(totalRelics / divRelics).toLocaleString()}` : '0 divines'})</span>
-              </div>
-              <div class="kpi-box">
-                <span class="kpi-label"><img class="pixel" src="${UI.blackHole}" alt="" /> Black Hole</span>
-                <span class="kpi-val">${worlds < 3 && (s.black_hole_level || 0) === 0 ? 'W3' : `Lv ${s.black_hole_level || 0}`}</span>
-                <span class="kpi-sub">${worlds < 3 ? 'Unlocks in World 3' : ((s.black_hole_level || 0) < 14 ? 'Target Lv 14 in W3' : 'W4 Benchmark Met')}</span>
-              </div>
+            ` : ''}
+          </div>
+          <div class="stat-cells">
+            <div class="stat-cell">
+              <div class="stat-lbl"><img class="pixel" src="${UI.pickaxeDmg}" alt="" /> Pickaxe Dmg</div>
+              <div class="stat-val">${fmt(s.pickaxe_damage)}</div>
+              <div class="stat-sub">Pickaxe Lv ${s.regular_upgrades_array?.[0] || 0}/171</div>
+            </div>
+            <div class="stat-cell">
+              <div class="stat-lbl"><img class="pixel" src="${UI.bombDmg}" alt="" /> Bomb Dmg</div>
+              <div class="stat-val">${fmt(s.bomb_damage)}</div>
+              <div class="stat-sub">Cap ${fmt(s.bomb_capacity, 0)}</div>
+            </div>
+            <div class="stat-cell">
+              <div class="stat-lbl"><img class="pixel" src="${UI.droneCountIcon}" alt="" /> Drone Slots</div>
+              <div class="stat-val">${droneCount} / 5</div>
+              <div class="stat-sub">${ob < 18 ? 'Fuel @ OB18' : `${equippedDrones.length} equipped`}</div>
+            </div>
+            <div class="stat-cell">
+              <div class="stat-lbl"><img class="pixel" src="${UI.gameSpeed}" alt="" /> Game Speed</div>
+              <div class="stat-val">${(s.game_speed_multi || 1).toFixed(2)}x</div>
+              <div class="stat-sub">${worlds === 3 ? 'W4 starts -80%' : `World ${worlds}`}</div>
+            </div>
+            <div class="stat-cell">
+              <div class="stat-lbl"><img class="pixel" src="${UI.btnPets}" alt="" /> Pet Levels</div>
+              <div class="stat-val">${totalPetLvls}</div>
+              <div class="stat-sub">${ob < 17 ? 'Unlocks @ OB17' : `${(s.pet_array || []).filter(x => x > 0).length}/16 unlocked`}</div>
+            </div>
+            <div class="stat-cell">
+              <div class="stat-lbl"><img class="pixel" src="${UI.blackHole}" alt="" /> Black Hole</div>
+              <div class="stat-val">${worlds < 3 && (s.black_hole_level || 0) === 0 ? 'W3' : `Lv ${s.black_hole_level || 0}`}</div>
+              <div class="stat-sub">${worlds < 3 ? 'World 3 unlock' : 'Max Lv 30'}</div>
+            </div>
+            <div class="stat-cell">
+              <div class="stat-lbl"><img class="pixel" src="${UI.divineChest}" alt="" /> Divines</div>
+              <div class="stat-val">${divRelics}</div>
+              <div class="stat-sub">${fmt(totalRelics, 0)} chests</div>
+            </div>
+            <div class="stat-cell">
+              <div class="stat-lbl"><img class="pixel" src="${UI.w4Monument}" alt="" /> Gate Ready</div>
+              <div class="stat-val">${doneGates}/${readiness.gates.length}</div>
+              <div class="stat-sub">${worlds < 4 ? `W${worlds + 1} Monument` : 'W4 Benchmarks'}</div>
             </div>
           </div>
         </div>
 
-        <div class="panel boss-panel" id="boss-panel">
-          <div class="boss-header">
-            <div>
-              <div class="boss-title">
-                <img class="pixel" src="${UI.obArmor}" alt="" />
-                <span>Obelisk ${nextOb} Combat Check</span>
-              </div>
-              <p style="font-size:0.75rem;color:var(--text-muted);margin-top:2px;">
-                ${obGate.gated ? `Post-World ${worlds} target (OB61+ scales 9.5x Armor & 30x HP per level)` : `Armor pierce and fight-count check for Obelisk ${nextOb}`}
-              </p>
+        <div class="box">
+          <div class="box-head">
+            <div class="box-title">
+              <img class="pixel" src="${UI.obArmor}" alt="" />
+              <span>Obelisk ${nextOb} Combat</span>
             </div>
-            <span class="badge ${sim.realisticNow ? 'badge-green' : (sim.canPierce ? 'badge-blocker' : 'badge-red')}">
-              ${sim.realisticNow
-                ? `KILLABLE (${sim.attemptsNeeded} ${sim.attemptsNeeded === 1 ? 'try' : 'tries'})`
-                : (sim.canPierce
-                  ? `${fmt(sim.attemptsNeeded, 1)} FIGHTS${obGate.gated ? ` (W${obGate.reqWorld} GATE)` : ''}`
-                  : `ARMOR WALL (${sim.armorRatioPct.toFixed(1)}%)`)}
-            </span>
+            <span class="tag ${combatTagCls}">${combatTagText}</span>
           </div>
-
-          <div class="armor-meter">
-            <div class="meter-row">
-              <span style="color:var(--text-muted);display:flex;align-items:center;gap:6px;">
-                <img class="pixel" src="${UI.pickaxeDmg}" style="width:15px;height:15px;" alt="" /> Base Pickaxe Dmg vs OB${nextOb} Reduced Armor
-              </span>
-              <span class="mono" style="font-weight:700;color:${sim.canPierce ? 'var(--emerald)' : 'var(--crimson)'};">
-                ${fmt(sim.buffedBaseDmg)} / ${fmt(boss.effArmor)}
-              </span>
+          <div class="combat-body">
+            <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:0.77rem;">
+              <span style="color:var(--text-muted);">Base Pickaxe Dmg vs OB${nextOb} Reduced Armor</span>
+              <strong class="mono" style="color:${sim.canPierce ? 'var(--green)' : 'var(--red)'};">${fmt(sim.buffedBaseDmg)} / ${fmt(boss.effArmor)}</strong>
             </div>
             <div class="bar-track">
               <div class="bar-fill ${sim.realisticNow ? 'bar-green' : (sim.canPierce ? 'bar-gold' : 'bar-red')}" style="width:${sim.armorRatioPct}%;"></div>
             </div>
-            <div class="meter-row" style="font-size:0.74rem;color:var(--text-muted);">
-              <span><img class="pixel" src="${UI.obHealth}" style="width:13px;height:13px;vertical-align:-2px;" alt="" /> OB${nextOb} HP: <strong class="mono" style="color:var(--text-main);">${fmt(boss.baseHp)}</strong></span>
-              <span>Dmg / ${sim.fightSec}s Try: <strong class="mono" style="color:var(--cyan);">${sim.canPierce ? fmt(sim.dmgPerAttempt) : '0 (Armor Blocked)'}</strong></span>
-              <span>Tries: <strong class="mono" style="color:${!sim.canPierce || sim.attemptsNeeded > 300 ? 'var(--crimson)' : 'var(--emerald)'};">${sim.canPierce ? fmt(sim.attemptsNeeded, 1) : 'Cannot Pierce'}</strong></span>
+            <div class="combat-numbers">
+              <div><span style="color:var(--text-muted);">OB${nextOb} HP:</span> <strong class="mono">${fmt(boss.baseHp)}</strong></div>
+              <div><span style="color:var(--text-muted);">Dmg/${sim.fightSec}s:</span> <strong class="mono">${sim.canPierce ? fmt(sim.dmgPerAttempt) : '0'}</strong></div>
+              <div><span style="color:var(--text-muted);">Tries:</span> <strong class="mono">${sim.canPierce ? fmt(sim.attemptsNeeded, 1) : 'Blocked'}</strong></div>
             </div>
-            ${obGate.gated ? `
-              <div style="font-size:0.74rem;color:#fed7aa;background:#261a14;border:1px solid #783e1e;padding:8px 10px;border-radius:5px;line-height:1.4;">
-                <strong>World ${obGate.reqWorld} Gate:</strong> ${!sim.canPierce
-                  ? `Your exported <strong class="mono">${fmt(s.pickaxe_damage)}</strong> Pickaxe Damage${sim.expHamActive || sim.expPrimalActive || sim.expCakeActive ? ' already includes your stacked buffs and' : ''} reaches only <strong>${sim.armorRatioPct.toFixed(1)}%</strong> of OB${nextOb}'s <strong class="mono">${fmt(boss.effArmor)}</strong> armor (0 damage dealt, plus <strong class="mono">${fmt(boss.baseHp)}</strong> HP behind it).`
-                  : `OB${nextOb}'s <strong class="mono">${fmt(boss.baseHp)}</strong> HP still requires <strong class="mono">${fmt(sim.attemptsNeeded, 1)}</strong> fights in World ${worlds}.`}
-                Finish World ${worlds} prep below, build the <strong>World ${obGate.reqWorld} Monument</strong>, and buy early W${obGate.reqWorld} Damage Upgrades first.
-              </div>
-            ` : (!sim.canPierce ? `
-              <div style="font-size:0.74rem;color:#fde68a;background:#262013;border:1px solid #71531a;padding:8px 10px;border-radius:5px;">
-                Need <strong>${(boss.effArmor / Math.max(1, sim.buffedBaseDmg)).toFixed(2)}x</strong> more Pickaxe Damage to pierce OB${nextOb} armor.
-              </div>
-            ` : `
-              <div style="font-size:0.74rem;color:#bbf7d0;background:#14261c;border:1px solid #286440;padding:8px 10px;border-radius:5px;">
-                Pierces OB${nextOb} armor — ~${fmt(sim.attemptsNeeded, 0)} ${sim.attemptsNeeded === 1 ? 'attempt' : 'attempts'} needed.
-              </div>
-            `)}
-          </div>
-
-          <div>
-            <div style="font-size:0.7rem;color:var(--text-muted);margin-bottom:5px;">
-              Item Buff Toggles <span style="color:var(--text-dim);">(${sim.expHamActive || sim.expPrimalActive || sim.expCakeActive || sim.expFoodsActive ? 'buffs active on your save are pre-checked & not double-counted' : 'click to simulate popping combat items'})</span>:
+            <div style="font-size:0.74rem;color:var(--text-muted);line-height:1.36;">
+              ${obGate.gated
+                ? `Gated by <strong>World ${obGate.reqWorld}</strong>: ${!sim.canPierce
+                  ? `current damage reaches ${sim.armorRatioPct.toFixed(1)}% of OB${nextOb} armor. Build World ${obGate.reqWorld} Monument for W${obGate.reqWorld} damage upgrades first.`
+                  : `${fmt(sim.attemptsNeeded, 1)} fights in World ${worlds}; build World ${obGate.reqWorld} Monument first.`}`
+                : (!sim.canPierce
+                  ? `Need <strong>${(boss.effArmor / Math.max(1, sim.buffedBaseDmg)).toFixed(2)}x</strong> more Pickaxe Damage to pierce OB${nextOb} armor.`
+                  : `Pierces OB${nextOb} armor (~${fmt(sim.attemptsNeeded, 0)} ${sim.attemptsNeeded === 1 ? 'try' : 'tries'}).`)}
             </div>
             <div class="buff-toggles" id="buff-toggles">
               ${sim.hasTier2Items || sim.expHamActive ? `
-                <button class="buff-chip ${state.activeBuffs.hamburger ? 'active' : ''}" data-buff="hamburger">
+                <button class="buff-chip ${state.activeBuffs.hamburger ? 'active' : ''}" data-buff="hamburger" type="button">
                   <img class="pixel" src="${ITEMS.find(i => i.idx === 14).img}" alt="" /> Hamburger (${sim.hamBaseFactor.toFixed(2)}x${hamRem})
                 </button>
               ` : ''}
-              <button class="buff-chip ${state.activeBuffs.primal ? 'active' : ''}" data-buff="primal">
+              <button class="buff-chip ${state.activeBuffs.primal ? 'active' : ''}" data-buff="primal" type="button">
                 <img class="pixel" src="${ITEMS.find(i => i.idx === 3).img}" alt="" /> ${(s.black_hole_level || 0) >= 13 ? 'Golden ' : ''}Primal (${sim.primalBaseFactor.toFixed(1)}x${primRem})
               </button>
-              <button class="buff-chip ${state.activeBuffs.cake ? 'active' : ''}" data-buff="cake">
+              <button class="buff-chip ${state.activeBuffs.cake ? 'active' : ''}" data-buff="cake" type="button">
                 <img class="pixel" src="${ITEMS.find(i => i.idx === 2).img}" alt="" /> Rock Cake (1.3x${cakeRem})
               </button>
-              <button class="buff-chip ${state.activeBuffs.foods ? 'active' : ''}" data-buff="foods">
-                <img class="pixel" src="${ITEMS.find(i => i.idx === 1).img}" alt="" /> Coffee / Plums / Pike${sim.expFoodsActive ? ' • active' : ''}
+              <button class="buff-chip ${state.activeBuffs.foods ? 'active' : ''}" data-buff="foods" type="button">
+                <img class="pixel" src="${ITEMS.find(i => i.idx === 1).img}" alt="" /> Foods${sim.expFoodsActive ? ' • active' : ''}
               </button>
             </div>
           </div>
         </div>
       </section>
 
-      <!-- 2. WORLD PROGRESSION & GATE SEQUENCE -->
-      <section class="panel blocker-chain-panel" id="sec-blockers">
-        <div class="sec-head" style="margin-bottom:4px;">
-          <div class="sec-title-wrap">
-            <img class="sec-icon pixel" src="${UI.padlock || UI.w4Monument}" alt="" />
-            <div>
-              <h2 class="sec-title" id="blocker-chain-title">${gateSeq.title}</h2>
-              <p class="sec-sub" id="blocker-chain-sub">${gateSeq.subtitle}</p>
+      <!-- 2. TWO-COLUMN PROGRESSION WORKSPACE: GATE CHECKLIST + TO-DO LIST -->
+      <section class="overview-workspace">
+        <!-- Left: Unified World Gate Checklist (Preserves green ✓ Done & red ✗ Todo) -->
+        <div class="box" id="sec-blockers">
+          <div class="box-head">
+            <div class="box-title">
+              <img class="pixel" src="${UI.w4Monument}" alt="" />
+              <span>${gateSeq.title}</span>
             </div>
+            <span class="tag tag-amber">${doneGates}/${readiness.gates.length}</span>
           </div>
-          <div class="meta-badges">
-            ${gateSeq.badges.map(b => `<span class="badge ${b.cls}">${b.text}</span>`).join('')}
+          <div class="box-body-flush">
+            ${gateSeq.phases.slice(0, 3).map(ph => `
+              <div class="checklist-group">
+                <div class="checklist-group-title">${ph.heading}</div>
+                <ul class="checklist-items">
+                  ${ph.items.map(it => `<li>${chkBadge(it.state)} <span>${it.html}</span></li>`).join('')}
+                </ul>
+              </div>
+            `).join('')}
           </div>
         </div>
-        <div class="chain-steps" id="chain-steps">
-          ${gateSeq.phases.map(ph => `
-            <div class="chain-step ${ph.style}">
-              <div class="chain-num" style="color:${ph.color};">${ph.eyebrow}</div>
-              <div style="font-weight:700;font-size:0.86rem;color:var(--text-main);">${ph.heading}</div>
-              <ul class="chain-list">
-                ${ph.items.map(it => `<li>${chkBadge(it.state)} <span>${it.html}</span></li>`).join('')}
-              </ul>
+
+        <!-- Right: Dense Actionable To-Do Rows with N Animated Drones -->
+        <div class="box" id="sec-oracle">
+          <div class="box-head">
+            <div class="box-title">
+              <img class="pixel" src="${UI.happybotAnim}" alt="" />
+              <span>To-Do List</span>
             </div>
-          `).join('')}
+            <div class="seg-tabs" id="oracle-tabs">
+              <button class="seg-btn ${state.oracleFilter === 'actionable' ? 'active' : ''}" data-of="actionable" type="button">
+                To-Do (${actionableCount})
+              </button>
+              <button class="seg-btn ${state.oracleFilter === 'blocked' ? 'active' : ''}" data-of="blocked" type="button">
+                Gated (${blockedCount})
+              </button>
+              <button class="seg-btn ${state.oracleFilter === 'all' ? 'active' : ''}" data-of="all" type="button">
+                All (${recs.length})
+              </button>
+            </div>
+          </div>
+          <div class="todo-list" id="oracle-grid">
+            ${shownRecs.map(r => `
+              <div class="todo-row ${r.blocked ? 'is-gated' : ''}">
+                <div class="todo-icon"><img class="pixel" src="${r.img}" alt="" /></div>
+                <div class="todo-main">
+                  <div class="todo-title-line">
+                    <span class="todo-title">${r.title}</span>
+                    ${r.blocked ? `<span class="tag tag-red">${r.blockerLabel || 'Gated'}</span>` : ''}
+                    <a class="todo-wiki" href="${r.url}" target="_blank" rel="noopener">Wiki ↗</a>
+                  </div>
+                  ${r.prereqs ? `
+                    <div class="todo-reqs">
+                      ${r.prereqs.map(p => `<span class="req-tag ${p.met ? 'met' : 'unmet'}">${p.met ? '✓' : '✗'} ${p.label}</span>`).join('')}
+                    </div>
+                  ` : ''}
+                  ${r.blocked && r.blockerWhy ? `<div class="todo-gate-note">${r.blockerWhy}</div>` : ''}
+                  <div class="todo-how">${r.how}</div>
+                </div>
+                ${!r.blocked ? `<div class="todo-drones-cell">${renderMiniDroneStrip(r.drones, r.loadoutId, r.droneFloor)}</div>` : '<div></div>'}
+              </div>
+            `).join('')}
+          </div>
         </div>
       </section>
 
-      <!-- 3. ACTIONABLE NEXT STEPS & WORLD BLOCKERS -->
-      <section class="panel" id="sec-oracle">
-        <div class="sec-head">
-          <div class="sec-title-wrap">
-            <img class="sec-icon pixel" src="${UI.happybotAnim}" alt="" />
-            <div>
-              <h2 class="sec-title">Next Steps & World Blockers</h2>
-              <p class="sec-sub">Separates unblocked current-World tasks (${droneCount} active ${droneCount === 1 ? 'drone' : 'drones'}) from goals gated behind future Monuments or Obelisks</p>
-            </div>
+      <!-- 3. COMPACT 12-MENU PROGRESS GRID -->
+      <section class="box" id="sec-radar">
+        <div class="box-head">
+          <div class="box-title">
+            <img class="pixel" src="${UI.btnStats}" alt="" />
+            <span>Menu Progress</span>
           </div>
-          <div class="world-tabs" id="oracle-tabs" style="margin-bottom:0;">
-            <button class="tab-btn ${state.oracleFilter === 'actionable' ? 'active' : ''}" data-of="actionable">
-              <span class="tab-dot dot-green"></span> Do Now in World ${worlds} (${actionableCount})
-            </button>
-            <button class="tab-btn ${state.oracleFilter === 'blocked' ? 'active' : ''}" data-of="blocked">
-              <span class="tab-dot dot-red"></span> ${blockedTabLabel}
-            </button>
-            <button class="tab-btn ${state.oracleFilter === 'all' ? 'active' : ''}" data-of="all">
-              All Steps (${recs.length})
-            </button>
+          <div class="box-meta">
+            <span>Overall Index: <strong>${systemsModel.avgPct}%</strong></span>
           </div>
         </div>
-        <div class="oracle-grid" id="oracle-grid">
-          ${shownRecs.map(r => `
-            <article class="oracle-card priority-${r.priority}">
-              <div class="oracle-top">
-                <div class="oracle-img-box"><img class="pixel" src="${r.img}" alt="" /></div>
-                <div>
-                  <div class="oracle-cat" style="color:${r.blocked ? 'var(--crimson)' : (r.priority === 'world-unlock' ? 'var(--gold)' : 'var(--emerald)')};">${r.cat}</div>
-                  <h3 class="oracle-title">${r.title}</h3>
-                </div>
-              </div>
-              ${r.prereqs ? `
-                <div class="prereq-chain">
-                  ${r.prereqs.map(p => `<span class="prereq-pill ${p.met ? 'met' : 'unmet'}">${p.met ? '✓' : '✗'} ${p.label}</span>`).join('<span style="color:var(--text-dim);">→</span>')}
-                </div>
-              ` : ''}
-              ${r.blocked && r.blockerWhy ? `
-                <div class="blocker-alert">
-                  <div><strong>Gate (${r.blockerLabel}):</strong> ${r.blockerWhy}</div>
-                </div>
-              ` : ''}
-              <p class="oracle-why">${r.why}</p>
-              ${!r.blocked ? renderMiniDroneStrip(r.drones, r.loadoutId, r.droneFloor) : ''}
-              <div class="oracle-how">${r.how}</div>
-              <div class="oracle-foot">
-                <span class="badge ${r.blocked ? 'badge-red' : (r.priority === 'world-unlock' ? 'badge-gold' : 'badge-green')}">${r.tag}</span>
-                <a class="wiki-link" href="${r.url}" target="_blank" rel="noopener">Wiki ↗</a>
-              </div>
-            </article>
-          `).join('')}
-        </div>
-      </section>
-
-      <!-- 4. LIVE DRONE FARMING LOADOUTS -->
-      ${buildLoadoutsSectionHtml(state)}
-
-      <!-- 5. MONUMENT CHECKLIST -->
-      <section class="panel" id="sec-readiness">
-        <div class="sec-head">
-          <div class="sec-title-wrap">
-            <img class="sec-icon pixel" src="${UI.w4Monument}" alt="" />
-            <div>
-              <h2 class="sec-title" id="readiness-title">${readiness.title}</h2>
-              <p class="sec-sub" id="readiness-sub">${readiness.subtitle}</p>
-            </div>
-          </div>
-          <div id="readiness-score" class="badge badge-gold" style="font-size:0.82rem;padding:5px 11px;">${doneGates} / ${readiness.gates.length} Ready</div>
-        </div>
-        <div class="gate-grid" id="gate-grid">
-          ${readiness.gates.map(g => `
-            <div class="gate-item ${g.done ? 'done' : (g.type === 'HARD REQ' ? 'hard-req' : 'todo')}">
-              <img class="pixel" src="${g.img}" alt="" />
-              <div class="gate-info">
-                <div class="gate-name"><span class="chk-mark ${g.done ? 'is-done' : 'is-todo'}">${g.done ? '✓ Done' : '✗ ' + g.type}</span> ${g.name}</div>
-                <div class="gate-prog">${g.prog}</div>
-              </div>
-            </div>
-          `).join('')}
-        </div>
-      </section>
-
-      <!-- 6. 12-SYSTEM ACCOUNT SUMMARY (Click any card to switch to its dedicated tab!) -->
-      <section class="panel" id="sec-radar">
-        <div class="sec-head">
-          <div class="sec-title-wrap">
-            <img class="sec-icon pixel" src="${UI.btnStats}" alt="" />
-            <div>
-              <h2 class="sec-title">Account Systems Summary</h2>
-              <p class="sec-sub">Completion across all 12 game menus — click any system to open its detailed tab</p>
-            </div>
-          </div>
-          <div id="overall-pct-badge" class="badge badge-cyan" style="font-size:0.82rem;padding:5px 11px;">
-            Total Game Index: ${systemsModel.avgPct}% (World ${worlds}/4)
-          </div>
-        </div>
-        <div class="systems-grid" id="systems-grid">
+        <div class="menu-progress-grid" id="systems-grid">
           ${systemsModel.systems.map(sys => {
             const pct = Math.min(100, (sys.cur / sys.max) * 100);
-            const barCls = pct >= 95 ? 'bar-green' : (pct >= 65 ? 'bar-cyan' : 'bar-purple');
+            const barCls = pct >= 95 ? 'bar-green' : (pct >= 60 ? 'bar-cyan' : 'bar-gold');
             return `
-              <a class="sys-card" href="#${sys.tab}" data-goto-tab="${sys.tab}">
-                <div class="sys-top">
-                  <span class="sys-name"><img class="pixel" src="${sys.icon}" alt="" /> ${sys.name}</span>
-                  <span class="sys-pct">${pct.toFixed(0)}%</span>
+              <a class="menu-prog-cell" href="#${sys.tab}" data-goto-tab="${sys.tab}">
+                <div class="menu-prog-top">
+                  <span class="menu-prog-name"><img class="pixel" src="${sys.icon}" alt="" /> ${sys.name}</span>
+                  <span class="menu-prog-pct">${pct.toFixed(0)}%</span>
                 </div>
-                <div class="bar-track" style="height:7px;">
+                <div class="bar-track" style="height:5px;">
                   <div class="bar-fill ${barCls}" style="width:${pct}%;"></div>
                 </div>
-                <div class="sys-detail"><span>${sys.sub}</span></div>
+                <div class="menu-prog-sub">${sys.sub}</div>
               </a>
             `;
           }).join('')}
@@ -349,31 +421,18 @@ export function renderOverviewTab(container, state, store) {
     </div>
   `;
 
-  // Event bindings
   container.querySelectorAll('#buff-toggles .buff-chip').forEach(btn => {
     btn.addEventListener('click', () => store.toggleBuff(btn.getAttribute('data-buff')));
   });
 
-  container.querySelectorAll('#oracle-tabs .tab-btn').forEach(btn => {
+  container.querySelectorAll('#oracle-tabs .seg-btn').forEach(btn => {
     btn.addEventListener('click', () => store.updateFilter({ oracleFilter: btn.getAttribute('data-of') }));
   });
-
-  bindLoadoutsEvents(container, store);
 
   container.querySelectorAll('[data-jump-loadout]').forEach(link => {
     link.addEventListener('click', e => {
       e.preventDefault();
-      const targetId = link.getAttribute('data-jump-loadout');
-      let targetEl = container.querySelector('#loadout-' + targetId);
-      if (!targetEl && state.loadoutFilter !== 'all') {
-        store.updateFilter({ loadoutFilter: 'all' });
-        targetEl = container.querySelector('#loadout-' + targetId);
-      }
-      if (targetEl && typeof targetEl.scrollIntoView === 'function') {
-        targetEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        targetEl.classList.remove('pulse-target');
-        targetEl.classList.add('pulse-target');
-      }
+      store.jumpToLoadout(link.getAttribute('data-jump-loadout'));
     });
   });
 
@@ -390,7 +449,7 @@ export function renderOverviewTab(container, state, store) {
 
 function buildSystemsSummary(s, worlds, droneCount) {
   const statuePts = STATUE_DEFS.reduce((acc, st) => acc + (s[`statue_${st.idx}_set${st.set}`] || 0), 0);
-  const veinPts = Math.min(42, (s.vein_researched_array || 0) + (s.vein_2x_spawn_array || 0));
+  const veinPts = Math.min(42, Math.max(0, (s.vein_researched_array || 0) + (s.vein_2x_spawn_array || 0)));
   const petPts = arrSum(s.pet_array) + arrSum(s.pet_skin_set_a_array) + arrSum(s.pet_skin_set_b_array) + arrSum(s.pet_quest_array);
   const skillPts = arrSum(s.skill_tree_nodes_array);
   const maxSkillPts = SKILLS.reduce((a, x) => a + x.cap, 0);
@@ -408,16 +467,16 @@ function buildSystemsSummary(s, worlds, droneCount) {
   const systems = [
     { name: 'Obelisks', tab: 'challenges', icon: UI.btnObelisk, cur: s.obelisk_level || 0, max: 75, sub: `OB ${s.obelisk_level || 0}/75` },
     { name: 'Worlds & Quests', tab: 'construct', icon: UI.w4Monument, cur: worlds * 10 + (s.world_4_quest_progress || 0), max: 70, sub: `World ${worlds}/4 • WQ ${s.world_4_quest_progress || 0}/30` },
-    { name: 'Statues', tab: 'construct', icon: UI.statueIcon, cur: statuePts, max: 72, sub: `${statuePts}/72 Statue Tiers` },
+    { name: 'Statues', tab: 'construct', icon: UI.statueIcon, cur: statuePts, max: 72, sub: `${statuePts}/72 Tiers` },
     { name: 'Veins & 2x', tab: 'construct', icon: VEINS[15].img, cur: veinPts, max: 42, sub: `${veinPts}/42 Researched` },
-    { name: 'Drones & Grades', tab: 'drones', icon: UI.btnDrones, cur: droneGrades, max: maxDroneGrades, sub: `${droneCount}/5 Drones • ${droneGrades}/${maxDroneGrades} Grd` },
-    { name: 'Skill-Tree', tab: 'skills', icon: UI.btnSkills, cur: skillPts, max: maxSkillPts, sub: `${skillPts}/${maxSkillPts} Ranks` },
-    { name: 'Pets & Quests', tab: 'pets', icon: UI.btnPets, cur: petPts, max: 583, sub: `${arrSum(s.pet_array)} Total Pet Lvls` },
+    { name: 'Drones & Grades', tab: 'drones', icon: UI.btnDrones, cur: droneGrades, max: maxDroneGrades, sub: `${droneCount}/5 Slots • ${droneGrades}/${maxDroneGrades} Grd` },
+    { name: 'Skill Tree', tab: 'skills', icon: UI.btnSkills, cur: skillPts, max: maxSkillPts, sub: `${skillPts}/${maxSkillPts} Ranks` },
+    { name: 'Pets & Quests', tab: 'pets', icon: UI.btnPets, cur: petPts, max: 583, sub: `${arrSum(s.pet_array)} Total Lvls` },
     { name: 'Stargazing & BH', tab: 'stargazing', icon: UI.btnStargazing, cur: starPts, max: maxStarPts, sub: `${(s.stars_star_level_array || []).filter(x => x > 0).length}/23 Stars • BH ${s.black_hole_level || 0}` },
-    { name: 'Fishing & Tribs', tab: 'fishing', icon: UI.btnFishing, cur: fishPts, max: maxFishPts, sub: `${(s.fishing_legendary_tribute_levels_array || []).filter(x => x >= 3).length}/11 T2 Tributes` },
-    { name: 'Arch Idols', tab: 'arch', icon: UI.btnArch, cur: idolDiscovered, max: 37, sub: `${idolDiscovered}/37 Idols Active` },
+    { name: 'Fishing & Tribs', tab: 'fishing', icon: UI.btnFishing, cur: fishPts, max: maxFishPts, sub: `${(s.fishing_legendary_tribute_levels_array || []).filter(x => x >= 3).length}/11 T2 Tribs` },
+    { name: 'Archaeology', tab: 'arch', icon: UI.btnArch, cur: idolDiscovered, max: 37, sub: `${idolDiscovered}/37 Idols` },
     { name: 'Challenges', tab: 'challenges', icon: UI.btnChallenges, cur: chalPts, max: 84, sub: `DC ${(s.challenge_upgrades_array || []).slice(27).filter(x => x > 0).length}/25` },
-    { name: 'Store & Wkshp', tab: 'stats', icon: UI.btnWorkshop, cur: gemPts + wkPts, max: 106 + 1120, sub: `Gem ${gemPts}/106 • Wkshp ${wkPts}` },
+    { name: 'Store & Wkshp', tab: 'stats', icon: UI.btnWorkshop, cur: gemPts + wkPts, max: 106 + 1120, sub: `Gem ${gemPts}/106 • Wk ${wkPts}` },
   ];
 
   const avgPct = ((systems.reduce((a, x) => a + Math.min(1, x.cur / x.max), 0) / systems.length) * 100).toFixed(1);

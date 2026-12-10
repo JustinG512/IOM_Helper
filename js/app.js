@@ -1,4 +1,4 @@
-// Main Application Bootstrap, Hash Tab Router, Topbar & Global Paste-to-Reset Controller
+// Application Shell, Sidebar Router, 0-Import State & Global Paste Controller
 import { UI } from './data/ui-sprites.js';
 import { SAMPLE_SAVES } from './data/sample-saves.js';
 import { SKILLS } from './data/skills.js';
@@ -32,17 +32,17 @@ const TAB_RENDERERS = {
 
 export function initApp() {
   document.getElementById('brand-logo').src = UI.logo;
-  document.getElementById('btn-import-icon').src = UI.happybotAnim;
 
   const drawer = document.getElementById('import-drawer');
   const exportInputEl = document.getElementById('export-input');
   const statusEl = document.getElementById('import-status');
   const presetBarEl = document.getElementById('preset-bar');
-  const navPillsEl = document.getElementById('nav-pills');
+  const sidebarNavEl = document.getElementById('sidebar-nav');
   const tabHostEl = document.getElementById('tab-host');
-  const activeSaveBadgeEl = document.getElementById('active-save-pill');
+  const saveSummaryEl = document.getElementById('active-save-summary');
+  const toggleImportBtn = document.getElementById('btn-toggle-import');
+  const clearSaveBtn = document.getElementById('btn-clear-save');
 
-  // Read initial hash tab if present
   const initHash = (window.location?.hash || '').replace(/^#/, '');
   if (VALID_TABS.includes(initHash)) {
     store.activeTab = initHash;
@@ -60,14 +60,32 @@ export function initApp() {
     store.setTab('overview');
   });
 
-  document.getElementById('btn-toggle-import').addEventListener('click', () => {
+  function openImportPrompt() {
+    if (!store.hasSave && store.activeTab === 'overview') {
+      const inlineBox = document.getElementById('zero-import-textarea');
+      if (inlineBox) {
+        inlineBox.focus();
+        return;
+      }
+    }
     drawer.classList.toggle('open');
     if (drawer.classList.contains('open')) {
-      setTimeout(() => { exportInputEl.focus(); exportInputEl.select(); }, 30);
+      setTimeout(() => { exportInputEl.focus(); exportInputEl.select(); }, 20);
     }
-  });
+  }
+
+  toggleImportBtn.addEventListener('click', openImportPrompt);
   document.getElementById('btn-close-import').addEventListener('click', () => drawer.classList.remove('open'));
-  exportInputEl.addEventListener('focus', () => exportInputEl.select());
+
+  clearSaveBtn.addEventListener('click', () => {
+    drawer.classList.remove('open');
+    exportInputEl.value = '';
+    store.clearSave();
+  });
+
+  exportInputEl.addEventListener('focus', () => {
+    if (exportInputEl.value) exportInputEl.select();
+  });
 
   function handleRawPaste(rawText) {
     try {
@@ -77,12 +95,16 @@ export function initApp() {
         try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) {}
       }
     } catch (err) {
-      statusEl.textContent = 'Invalid ExportStats JSON: ' + err.message;
-      statusEl.style.color = 'var(--crimson)';
+      statusEl.textContent = 'Invalid JSON: ' + err.message;
+      statusEl.style.color = 'var(--red)';
+      const zeroStatus = document.getElementById('zero-import-status');
+      if (zeroStatus) {
+        zeroStatus.textContent = 'Invalid ExportStats JSON: ' + err.message;
+        zeroStatus.style.color = 'var(--red)';
+      }
     }
   }
 
-  // Instant paste-to-reset inside textarea (replaces old text automatically without Ctrl+A)
   exportInputEl.addEventListener('paste', e => {
     const clip = e.clipboardData || window.clipboardData;
     const pasted = clip ? clip.getData('text') : '';
@@ -93,7 +115,7 @@ export function initApp() {
     }
   });
 
-  // Global paste anywhere on the page outside input/textarea fields
+  // Global Ctrl+V paste anywhere on the page
   document.addEventListener('paste', e => {
     const active = document.activeElement;
     if (active === exportInputEl || (active && (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA'))) return;
@@ -114,9 +136,8 @@ export function initApp() {
       }
     } catch (err) {
       exportInputEl.focus();
-      exportInputEl.select();
-      statusEl.textContent = 'Press Ctrl+V in the box — the page resets automatically on paste.';
-      statusEl.style.color = 'var(--gold)';
+      statusEl.textContent = 'Press Ctrl+V in the box.';
+      statusEl.style.color = 'var(--amber)';
     }
   });
 
@@ -129,17 +150,32 @@ export function initApp() {
     const ob = s.obelisk_level || 0;
     const worlds = getWorldsUnlocked(s);
     const drones = getDroneSlotCount(s);
+    const isSample = state.hasSave && state.activePresetKey && state.activePresetKey !== 'user';
 
-    exportInputEl.value = JSON.stringify(state.exportData);
+    exportInputEl.value = state.hasSave ? JSON.stringify(state.exportData) : '';
     statusEl.textContent = state.statusMsg;
     statusEl.style.color = state.statusColor;
-    activeSaveBadgeEl.textContent = `OB${ob} • W${worlds} • ${drones}D`;
 
-    // Render 7 Stage Preset Buttons
+    toggleImportBtn.textContent = state.hasSave ? 'Change Save' : 'Import Save';
+    clearSaveBtn.style.display = state.hasSave ? 'inline-flex' : 'none';
+
+    if (!state.hasSave) {
+      saveSummaryEl.innerHTML = `<span class="save-dot"></span><span>No save loaded</span>`;
+    } else {
+      const sampleLabel = isSample
+        ? `<span class="tag tag-amber">Sample</span>`
+        : '';
+      saveSummaryEl.innerHTML = `
+        <span class="save-dot ${isSample ? 'sample' : 'loaded'}"></span>
+        <span><strong>World ${worlds}</strong> • Obelisk <strong>${ob}</strong> • Floor <strong>${s.current_floor || 1}</strong> • <strong>${drones}/5</strong> Drones</span>
+        ${sampleLabel}
+      `;
+    }
+
     presetBarEl.innerHTML = `
-      <span style="font-size:0.72rem;font-weight:700;color:var(--text-muted);margin-right:4px;">Stage Presets:</span>
+      <span>Preview stage:</span>
       ${SAMPLE_SAVES.map(pr => `
-        <button class="btn ${state.activePresetKey === pr.key ? 'btn-active-preset' : ''}" data-preset="${pr.key}" title="${pr.description}" style="padding:4px 9px;font-size:0.73rem;">
+        <button class="btn ${state.hasSave && state.activePresetKey === pr.key ? 'btn-active' : 'btn-quiet'}" data-preset="${pr.key}" title="${pr.label}" type="button">
           ${pr.shortLabel}
         </button>
       `).join('')}
@@ -151,38 +187,59 @@ export function initApp() {
       });
     });
 
-    // Compute dynamic counts for Topbar Tabs
-    const doNowCount = buildRoadmapCards(s, state.playMode).filter(r => !r.blocked).length;
-    const buyableSkills = SKILLS.filter(k => ((s.skill_tree_nodes_array?.[k.id] || 0) < k.cap) && ob >= k.ob).length;
+    const doNowCount = state.hasSave ? buildRoadmapCards(s, state.playMode).filter(r => !r.blocked).length : null;
+    const buyableSkills = state.hasSave
+      ? SKILLS.filter(k => ((s.skill_tree_nodes_array?.[k.id] || 0) < k.cap) && ob >= k.ob).length
+      : null;
 
     const tabs = [
       { id: 'overview', label: 'Overview', icon: UI.btnObelisk, count: doNowCount },
-      { id: 'drones', label: 'Drones & Setups', icon: UI.fuel, count: `${drones}/5` },
+      { id: 'drones', label: 'Drone Setups', icon: UI.btnDrones, count: state.hasSave ? `${drones}/5` : null },
       { id: 'construct', label: 'Construct', icon: UI.btnConstruct },
       { id: 'pets', label: 'Pets', icon: UI.btnPets },
       { id: 'stargazing', label: 'Stargazing', icon: UI.btnStargazing },
       { id: 'fishing', label: 'Fishing', icon: UI.btnFishing },
       { id: 'arch', label: 'Archaeology', icon: UI.btnArch },
-      { id: 'skills', label: 'Skills', icon: UI.btnSkills, count: buyableSkills > 0 ? buyableSkills : null },
-      { id: 'challenges', label: 'Challenges & Relics', icon: UI.btnChallenges },
-      { id: 'stats', label: 'Economy & Stats', icon: UI.btnStats },
+      { id: 'skills', label: 'Skill Tree', icon: UI.btnSkills, count: buyableSkills > 0 ? buyableSkills : null },
+      { id: 'challenges', label: 'Challenges', icon: UI.btnChallenges },
+      { id: 'stats', label: 'Stats & JSON', icon: UI.btnStats },
     ];
 
-    navPillsEl.innerHTML = tabs.map(t => `
-      <button class="nav-pill ${state.activeTab === t.id ? 'active' : ''}" data-tab="${t.id}">
+    sidebarNavEl.innerHTML = tabs.map(t => `
+      <button class="nav-item ${state.activeTab === t.id ? 'active' : ''}" data-tab="${t.id}" type="button">
         <img class="pixel" src="${t.icon}" alt="" />
         <span>${t.label}</span>
-        ${t.count !== undefined && t.count !== null ? `<span class="nav-pill-count">${t.count}</span>` : ''}
+        ${t.count !== undefined && t.count !== null ? `<span class="nav-count">${t.count}</span>` : ''}
       </button>
     `).join('');
 
-    navPillsEl.querySelectorAll('[data-tab]').forEach(btn => {
+    sidebarNavEl.querySelectorAll('[data-tab]').forEach(btn => {
       btn.addEventListener('click', () => store.setTab(btn.getAttribute('data-tab')));
     });
 
-    // Render active tab view
-    const renderer = TAB_RENDERERS[state.activeTab] || renderOverviewTab;
-    renderer(tabHostEl, state, store);
+    // Render active view
+    tabHostEl.innerHTML = '';
+    if (!state.hasSave && state.activeTab !== 'overview') {
+      const notice = document.createElement('div');
+      notice.className = 'ref-notice';
+      notice.style.marginBottom = '12px';
+      notice.innerHTML = `
+        <span>No save loaded — showing Wiki reference data.</span>
+        <button class="btn" type="button" data-open-import>Import Save</button>
+      `;
+      notice.querySelector('[data-open-import]').addEventListener('click', () => {
+        drawer.classList.add('open');
+        setTimeout(() => exportInputEl.focus(), 20);
+      });
+      const contentWrap = document.createElement('div');
+      tabHostEl.appendChild(notice);
+      tabHostEl.appendChild(contentWrap);
+      const renderer = TAB_RENDERERS[state.activeTab] || renderOverviewTab;
+      renderer(contentWrap, state, store);
+    } else {
+      const renderer = TAB_RENDERERS[state.activeTab] || renderOverviewTab;
+      renderer(tabHostEl, state, store);
+    }
   }
 
   store.subscribe(renderShell);

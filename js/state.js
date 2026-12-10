@@ -1,9 +1,9 @@
-// Central Reactive State Store, LocalStorage Persistence & Full-App Paste Reset
-import { DEFAULT_EXPORT, SAMPLE_SAVES } from './data/sample-saves.js';
+// Central Reactive State Store — Initializes with 0 Save Imported unless user saved their own export
+import { EMPTY_EXPORT, SAMPLE_SAVES } from './data/sample-saves.js';
 import { extractJsonPayload } from './engine/format.js';
 import { detectActiveBuffsFromExport } from './engine/combat-sim.js';
 
-const STORAGE_KEY = 'iom_planner_custom_save';
+const STORAGE_KEY = 'iom_helper_user_save_v1';
 
 export const VALID_TABS = [
   'overview',
@@ -18,44 +18,46 @@ export const VALID_TABS = [
   'stats',
 ];
 
-function createDefaultFilters(stats) {
+function createDefaultFilters(stats, hasSave = false) {
   return {
     activeBuffs: detectActiveBuffsFromExport(stats || {}),
     oracleFilter: 'actionable',
-    loadoutFilter: 'priority',
+    loadoutFilter: hasSave ? 'priority' : 'all',
     playMode: 'online',
     statueFilter: 'all',
     idolFilter: 'all',
-    skillFilter: 'actionable',
+    skillFilter: hasSave ? 'actionable' : 'all',
     chalFilter: 'divine',
     statQuery: '',
+    pendingLoadoutId: null,
   };
 }
 
-function loadInitialExport() {
+function loadSavedUserExport() {
   try {
     if (typeof localStorage !== 'undefined') {
       const saved = localStorage.getItem(STORAGE_KEY);
       const parsed = saved ? JSON.parse(saved) : null;
       if (parsed && parsed.stats && typeof parsed.stats.obelisk_level === 'number') {
-        return { exportData: parsed, activePresetKey: 'custom' };
+        return { hasSave: true, exportData: parsed, activePresetKey: 'user' };
       }
     }
   } catch (e) {
-    // Ignore storage errors
+    // Ignore storage read issues
   }
-  return { exportData: DEFAULT_EXPORT, activePresetKey: 'ob65_user_w3' };
+  return { hasSave: false, exportData: EMPTY_EXPORT, activePresetKey: null };
 }
 
-const initial = loadInitialExport();
+const initial = loadSavedUserExport();
 
 export const store = {
   activeTab: 'overview',
+  hasSave: initial.hasSave,
   exportData: initial.exportData,
   activePresetKey: initial.activePresetKey,
-  statusMsg: 'Save loaded.',
-  statusColor: 'var(--emerald)',
-  ...createDefaultFilters(initial.exportData.stats),
+  statusMsg: initial.hasSave ? 'Save loaded from browser storage.' : '',
+  statusColor: 'var(--green)',
+  ...createDefaultFilters(initial.exportData.stats, initial.hasSave),
   _subscribers: new Set(),
 
   subscribe(fn) {
@@ -70,7 +72,7 @@ export const store = {
   setTab(tabId, updateHash = true) {
     const clean = VALID_TABS.includes(tabId) ? tabId : 'overview';
     this.activeTab = clean;
-    if (updateHash && typeof window !== 'undefined' && window.location) {
+    if (updateHash && typeof window !== 'undefined' && window.history) {
       try {
         if (window.location.hash !== `#${clean}`) {
           window.history.replaceState(null, '', `#${clean}`);
@@ -93,17 +95,36 @@ export const store = {
     this.notify();
   },
 
-  applyNewExport(statsObj, opts = {}) {
-    this.exportData = statsObj;
-    this.activePresetKey = opts.presetKey || 'custom';
-    Object.assign(this, createDefaultFilters(statsObj.stats || {}));
-
-    if (opts.resetTabToOverview) {
-      this.activeTab = 'overview';
-      if (typeof window !== 'undefined' && window.history) {
-        try { window.history.replaceState(null, '', '#overview'); } catch (e) {}
-      }
+  clearSave() {
+    this.hasSave = false;
+    this.exportData = EMPTY_EXPORT;
+    this.activePresetKey = null;
+    this.statusMsg = '';
+    Object.assign(this, createDefaultFilters(EMPTY_EXPORT.stats, false));
+    if (typeof localStorage !== 'undefined') {
+      try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
     }
+    this.notify();
+  },
+
+  jumpToLoadout(loadoutId) {
+    this.pendingLoadoutId = loadoutId || null;
+    this.activeTab = 'drones';
+    if (typeof window !== 'undefined' && window.history) {
+      try {
+        if (window.location.hash !== '#drones') {
+          window.history.replaceState(null, '', '#drones');
+        }
+      } catch (e) {}
+    }
+    this.notify();
+  },
+
+  applyNewExport(statsObj, opts = {}) {
+    this.hasSave = true;
+    this.exportData = statsObj;
+    this.activePresetKey = opts.presetKey || 'user';
+    Object.assign(this, createDefaultFilters(statsObj.stats || {}, true));
 
     if (typeof localStorage !== 'undefined') {
       try {
@@ -115,35 +136,34 @@ export const store = {
       } catch (e) {}
     }
 
-    this.statusMsg = opts.statusMsg || `Page reset with new save (${statsObj.version || 'v2.2'}) — Obelisk ${statsObj.stats.obelisk_level}.`;
-    this.statusColor = opts.statusColor || 'var(--emerald)';
+    this.statusMsg = opts.statusMsg || `Loaded Obelisk ${statsObj.stats.obelisk_level} (${statsObj.version || 'Export'}).`;
+    this.statusColor = opts.statusColor || 'var(--green)';
     this.notify();
   },
 
   loadPreset(presetKey) {
-    const preset = SAMPLE_SAVES.find(p => p.key === presetKey) || SAMPLE_SAVES[0];
+    const preset = SAMPLE_SAVES.find(p => p.key === presetKey);
+    if (!preset) return;
     const copy = JSON.parse(JSON.stringify(preset.payload));
     this.applyNewExport(copy, {
       presetKey: preset.key,
-      clearSaved: preset.key === 'ob65_user_w3',
-      resetTabToOverview: false,
-      statusMsg: `Page reset to ${preset.label}.`,
-      statusColor: preset.key === 'ob65_user_w3' ? 'var(--emerald)' : 'var(--cyan)',
+      persist: false,
+      statusMsg: `Preview: ${preset.label}`,
+      statusColor: 'var(--amber)',
     });
   },
 
   parseAndApplyRawJson(raw) {
     const parsed = extractJsonPayload(raw);
-    const statsObj = parsed.stats ? parsed : { stats: parsed, version: 'Custom', time: 0 };
+    const statsObj = parsed.stats ? parsed : { stats: parsed, version: 'Export', time: 0 };
     if (typeof statsObj.stats?.obelisk_level !== 'number') {
       throw new Error('Missing stats.obelisk_level in JSON');
     }
     this.applyNewExport(statsObj, {
-      presetKey: 'custom',
+      presetKey: 'user',
       persist: true,
-      resetTabToOverview: false,
-      statusMsg: `Page reset with new save (${statsObj.version || 'v2.2'}) — Obelisk ${statsObj.stats.obelisk_level}.`,
-      statusColor: 'var(--emerald)',
+      statusMsg: `Loaded Obelisk ${statsObj.stats.obelisk_level} (${statsObj.version || 'Export'}).`,
+      statusColor: 'var(--green)',
     });
     return statsObj;
   },
