@@ -312,11 +312,13 @@ export function solveDroneLoadouts(s, playMode = 'online') {
       ...(ob >= 64 ? [{ key: 'prism', fuel: 'fuel', tip: 'Extra Floor Multi' }] : []),
     ],
     contracts: [
-      ...(ob >= 23 ? [{ key: 'void', fuel: 'fuel', tip: 'Portals fill ALL Contract Bar tiers at once' }] : []),
-      { key: 'chain', fuel: 'fuel', tip: 'Golden Floor Multi for Contract Bars' },
-      { key: 'frogger', fuel: 'fuel', tip: 'Auto-fires BoP & Transmuter' },
-      ...(ob >= 23 ? [{ key: 'elixir', fuel: 'fuel', tip: '3x EXP + 2x Ore' }] : []),
-      { key: 'midas', fuel: 'fuel', tip: 'Gold for Regular Level-Cap Upgrades' },
+      ...(ob >= 23 ? [{ key: 'void', fuel: 'fuel', tip: 'Portals pull ALL Contract Bar tiers at once' }] : []),
+      { key: 'chain', fuel: 'fuel', tip: 'Golden & Rainbow Floor Multi for Contract Bars' },
+      { key: 'frogger', fuel: 'fuel', tip: 'Auto-fires BoP + Transmuter for bar bursts' },
+      ...(ob >= 64
+        ? [{ key: 'prism', fuel: 'fuel', tip: 'Prismatic Floor Multi for W4 bar scaling' }]
+        : (ob >= 23 ? [{ key: 'elixir', fuel: 'fuel', tip: '2x Ore + 3x Coal uptime' }] : [])),
+      { key: 'midas', fuel: 'fuel', tip: 'Gold for Regular & Prestige Upgrades' },
     ],
     w4home: [
       { key: 'chain', fuel: 'fuel', tip: `+${50+10*chainGrd}% Golden Floor Multi` },
@@ -558,32 +560,35 @@ export function solveDroneLoadouts(s, playMode = 'online') {
     ],
   });
 
-  // SETUP: DC9 RAINBOW VEINS & AUTO-PRESTIGE CONTRACTS
+  // SETUP: CONTRACTS & DC9 RAINBOW VEINS
+  const contractBasePts = s?.contract_points_rewarded || 10;
+  const contractBarRed = s?.contract_cost_reduction || 0;
+  const contractUpgRed = (s?.contract_upgrade_cost_reduction || 1) * 100;
   setups.push({
     id: 'contracts',
-    minOb: 30,
-    neededNow: ob >= 30 && (!hasAutoPrestige || (dcDone < 10 && (s?.challenge_upgrades_array?.[26] || 0) > 0)),
-    badge: ob < 30 ? 'Unlocks at Obelisk 30' : (dcDone < 10 && (s?.challenge_upgrades_array?.[26] || 0) > 0 ? 'Needed • DC9 Rainbow Portal Veins & Auto-Prestige' : 'Auto-Prestige & Contract Loop'),
-    title: (s?.challenge_upgrades_array?.[26] || 0) > 0
-      ? 'DC9 Rainbow Portal Veins & Auto-Prestige Loop'
-      : 'Auto-Prestige & Hands-Free Contract Point Loop',
-    solves: (s?.challenge_upgrades_array?.[26] || 0) > 0
-      ? `Targets: Divine Challenge 9 (2,500 Rainbow Veins in Rainbow Void Portals on Rainbow Floors) → DC10 (Golden Starfruit) & hands-free World ${worlds} Contract Upgrades`
-      : `Targets: Unlocking "Take it back now y'all" (65 SP Auto-Prestige), Level-355/200 Prestige Challenges, and capping World ${worlds} Contracts`,
-    slots: ob >= 30 ? ((s?.challenge_upgrades_array?.[26] || 0) > 0 ? presets.dc9_veins : presets.contracts) : [],
+    minOb: 12,
+    neededNow: ob >= 12 && (!hasAutoPrestige || (dcDone < 10 && (s?.challenge_upgrades_array?.[26] || 0) > 0) || worlds >= 4),
+    badge: ob < 12 ? 'Unlocks at Obelisk 12' : (dcDone < 10 && (s?.challenge_upgrades_array?.[26] || 0) > 0 ? 'Needed • Contracts & DC9 Rainbow Veins' : 'Contract Points & Bar Farming'),
+    title: (s?.challenge_upgrades_array?.[26] || 0) > 0 && dcDone < 10
+      ? 'Contract Points & DC9 Rainbow Portal Veins'
+      : 'Contract Points & Hands-Free Bar Farming',
+    solves: (s?.challenge_upgrades_array?.[26] || 0) > 0 && dcDone < 10
+      ? `Targets: Divine Challenge 9 (2,500 Rainbow Veins in Rainbow Void Portals on Rainbow Floors) & World ${worlds} Contract Points`
+      : `Targets: Fast Contract Bar completions, Auto-Prestige loops, and maximizing World ${worlds} Contract Upgrades`,
+    slots: ob >= 12 ? ((s?.challenge_upgrades_array?.[26] || 0) > 0 && dcDone < 10 ? presets.dc9_veins : presets.contracts) : [],
     math: [
+      { lbl: 'Contract Points', val: `${contractBasePts} Base • 2x:${s?.contract_double_points_chance||0}% • 3x:${s?.contract_triple_points_chance||0}% • 5x:${s?.contract_5x_points_chance||0}% • 10x:${s?.contract_10x_points_chance||0}%` },
+      { lbl: 'Bar & Upg Cost', val: `${fmt(contractBarRed, 0)}% Bar Red • ${contractUpgRed.toFixed(1)}% Upg Cost` },
       { lbl: 'Rainbow Floor × Portal', val: `${(s?.rainbow_floor_chance||0).toFixed(1)}% Floor • ${(s?.rainbow_void_portal_chance||0).toFixed(1)}% Portal` },
-      { lbl: 'Rainbow Vein Chance', val: `${((s?.golden_vein_chance||0)*(s?.rainbow_vein_chance||0)/100).toFixed(1)}% Nat + Veinmorpher` },
       { lbl: 'Auto-Prestige Skill', val: hasAutoPrestige ? 'Owned (Node #63)' : 'Buy Node #63 (65 SP / 650 Bits)' },
-      { lbl: 'Contract Points', val: `${s?.contract_points_rewarded||1} Base (5x:${s?.contract_5x_points_chance||0}% • 10x:${s?.contract_10x_points_chance||0}%)` },
     ],
-    floors: (s?.challenge_upgrades_array?.[26] || 0) > 0
-      ? `<strong>Recommended Setup:</strong> For <strong>DC9</strong> (+2 Divine Relic Caps), run <strong>Veinseeker + Void + Chain${droneCount >= 4 ? ' + Frogger' : ''}</strong> on a clean 100%-Golden W3 floor (<strong>Floor 96 or 100</strong>) with <strong>Rainbow Lollipop</strong> active and <strong>Veinmorpher Bomb</strong> on Auto-Fire so portaled veins on Rainbow Floors roll into Rainbow Veins inside Rainbow Void Portals. ${!hasAutoPrestige ? 'Also combine <strong>650 Skill Bits → 65 SP</strong> to buy <strong>"Take it back now y\'all"</strong> for hands-free Auto-Prestige.' : ''}`
-      : `<strong>Hands-Free Contract Setup:</strong> ${!hasAutoPrestige ? 'Unlock <strong>"Take it back now y\'all" (65 SP)</strong> on the Skill-Tree, set ' : 'Set '}Auto-Prestige to your fast 1-shot floor ceiling, enable Auto-Complete Contracts, and let Void + Chain rapidly cycle Prestiges & Contract Points.`,
+    floors: (s?.challenge_upgrades_array?.[26] || 0) > 0 && dcDone < 10
+      ? `<strong>Contract & DC9 Setup:</strong> Run <strong>Veinseeker + Void + Chain${droneCount >= 4 ? ' + Frogger' : ''}</strong> on a clean 100%-Golden W3 floor (<strong>Floor 96 or 100</strong>) with <strong>Rainbow Lollipop</strong> + <strong>Veinmorpher Bomb</strong> on Auto-Fire. Once DC9/10 are done, swap Veinseeker for <strong>${ob >= 64 ? 'Prism' : 'Elixir'}</strong> and run <strong>Void + Chain + Frogger + ${ob >= 64 ? 'Prism' : 'Elixir'}</strong> with <strong>Transmuter + Bomb of Plenty</strong> to print Contract Bars.`
+      : `<strong>Recommended Contract Farming Setup:</strong> Run <strong>Void + Chain + Frogger${droneCount >= 4 ? (ob >= 64 ? ' + Prism' : ' + Elixir') : ''}</strong> with <strong>Transmuter + Bomb of Plenty</strong> on Auto-Fire. Void portals fill all bar tiers at once while Chain/Prism multiply Golden/Rainbow/Prismatic floors. Respec Contract Points into <em>Ores, Bars & Contracts</em> in the <strong>Contracts</strong> tab while pushing contracts, then respec to <em>Stars / Veins / Obelisk</em>.`,
     items: [
       ...(ob >= 37 ? [{ img: itemImg(16), txt: 'Rainbow Lollipop (+Rainbow Floor Chance)' }] : []),
-      { img: BB.veinmorpher, txt: 'Auto-Fire Veinmorpher / Transmuter' },
-      { img: SKILLS.find(x => x.id === 63)?.img || UI.skillPoint, txt: 'Auto-Prestige (65 SP)' },
+      { img: BB.transmuter, txt: 'Auto-Fire Transmuter + Bomb of Plenty' },
+      { img: UI.btnContracts, txt: 'See Contracts Tab for Respec Build' },
     ],
   });
 

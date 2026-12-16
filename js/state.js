@@ -9,6 +9,7 @@ export const VALID_TABS = [
   'overview',
   'drones',
   'construct',
+  'contracts',
   'pets',
   'stargazing',
   'fishing',
@@ -28,6 +29,9 @@ function createDefaultFilters(stats, hasSave = false) {
     idolFilter: 'all',
     skillFilter: hasSave ? 'actionable' : 'all',
     chalFilter: 'divine',
+    contractGoal: 'balanced',
+    contractWorldFilter: 'all',
+    contractPoints: null,
     statQuery: '',
     pendingLoadoutId: null,
   };

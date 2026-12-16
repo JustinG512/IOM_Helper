@@ -9,6 +9,7 @@ import { buildRoadmapCards } from './engine/roadmap.js';
 import { renderOverviewTab } from './tabs/overview-tab.js';
 import { renderDronesTab } from './tabs/drones-tab.js';
 import { renderConstructTab } from './tabs/construct-tab.js';
+import { renderContractsTab } from './tabs/contracts-tab.js';
 import { renderPetsTab } from './tabs/pets-tab.js';
 import { renderStargazingTab } from './tabs/stargazing-tab.js';
 import { renderFishingTab } from './tabs/fishing-tab.js';
@@ -21,6 +22,7 @@ const TAB_RENDERERS = {
   overview: renderOverviewTab,
   drones: renderDronesTab,
   construct: renderConstructTab,
+  contracts: renderContractsTab,
   pets: renderPetsTab,
   stargazing: renderStargazingTab,
   fishing: renderFishingTab,
@@ -196,6 +198,7 @@ export function initApp() {
       { id: 'overview', label: 'Overview', icon: UI.btnObelisk, count: doNowCount },
       { id: 'drones', label: 'Drone Setups', icon: UI.btnDrones, count: state.hasSave ? `${drones}/5` : null },
       { id: 'construct', label: 'Construct', icon: UI.btnConstruct },
+      { id: 'contracts', label: 'Contracts', icon: UI.btnContracts },
       { id: 'pets', label: 'Pets', icon: UI.btnPets },
       { id: 'stargazing', label: 'Stargazing', icon: UI.btnStargazing },
       { id: 'fishing', label: 'Fishing', icon: UI.btnFishing },

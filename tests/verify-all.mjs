@@ -7,11 +7,13 @@ import { store, VALID_TABS } from '../js/state.js';
 import { getDroneSlotCount, getWorldsUnlocked } from '../js/engine/format.js';
 import { simulateNextObelisk } from '../js/engine/combat-sim.js';
 import { solveDroneLoadouts } from '../js/engine/drone-solver.js';
+import { solveContractBuild } from '../js/engine/contract-solver.js';
 import { buildRoadmapCards } from '../js/engine/roadmap.js';
 
 import { renderOverviewTab } from '../js/tabs/overview-tab.js';
 import { renderDronesTab } from '../js/tabs/drones-tab.js';
 import { renderConstructTab } from '../js/tabs/construct-tab.js';
+import { renderContractsTab } from '../js/tabs/contracts-tab.js';
 import { renderPetsTab } from '../js/tabs/pets-tab.js';
 import { renderStargazingTab } from '../js/tabs/stargazing-tab.js';
 import { renderFishingTab } from '../js/tabs/fishing-tab.js';
@@ -24,6 +26,7 @@ const RENDERERS = {
   overview: renderOverviewTab,
   drones: renderDronesTab,
   construct: renderConstructTab,
+  contracts: renderContractsTab,
   pets: renderPetsTab,
   stargazing: renderStargazingTab,
   fishing: renderFishingTab,
@@ -256,4 +259,37 @@ store.clearSave();
 assert.strictEqual(store.hasSave, false, 'clearSave() must reset store.hasSave back to false');
 assert.strictEqual(store.loadoutFilter, 'all', 'clearSave() must return loadoutFilter to all for reference browsing');
 
-console.log(`ALL VERIFICATIONS PASSED! (${totalRenders} full tab renders across 0-import + Worlds 1–4 [0..5 drones], Wiki math & paste/clear verified)`);
+// 6. Verify Contracts Solver & 633k W4 Respec Optimizer
+const w4ContractSave = JSON.parse(JSON.stringify(SAMPLE_SAVES.find(p => p.key === 'w4_end').payload));
+w4ContractSave.stats.obelisk_level = 66;
+w4ContractSave.stats.worlds_unlocked = 4;
+w4ContractSave.stats.contract_cap_increase = 13;
+w4ContractSave.stats.contract_upgrade_cost_reduction = 0.129792;
+w4ContractSave.stats.contracts_array = [
+  1,18,18,18,18,18,16,16,16,1,14,1,1,1,1,1,18,23,1,23,1,1,1,1,18,18,1,1,18,18,0,0,0,0
+];
+store.parseAndApplyRawJson(JSON.stringify(w4ContractSave));
+store.updateFilter({ contractPoints: 633000, contractGoal: 'veins' });
+
+const cModel = solveContractBuild(store.exportData.stats, 633000, 'veins');
+assert(cModel.allocatedTotal > 300000 && cModel.allocatedTotal <= 633000, `Expected valid allocation under 633k budget, got ${cModel.allocatedTotal}`);
+const goldenOre = cModel.items.find(x => x.idx === 26);
+const rainbowVein = cModel.items.find(x => x.idx === 30);
+assert(Math.abs(goldenOre.buy10Cost - 2338) <= 3, `Golden Ore Buy 10 should be ~2338, got ${goldenOre.buy10Cost}`);
+assert(rainbowVein.recLvl === 18, `Veins goal with 633k should max Rainbow Vein Multiplier (18/18), got ${rainbowVein.recLvl}`);
+
+// With a tighter 120k budget, Veins goal must prioritize Rainbow Vein Multi higher than All Star Multi
+const tightVeins = solveContractBuild(store.exportData.stats, 120000, 'veins');
+const tightStars = solveContractBuild(store.exportData.stats, 120000, 'stars');
+assert(tightVeins.allocatedTotal <= 120000 && tightStars.allocatedTotal <= 120000, 'Tight budget must not exceed 120k');
+assert(
+  tightVeins.items.find(x => x.idx === 30).recLvl > tightVeins.items.find(x => x.idx === 32).recLvl,
+  'Veins goal on 120k budget should invest more in Rainbow Vein Multiplier than All Star Multiplier'
+);
+
+const cHost = makeMockContainer();
+renderContractsTab(cHost, store, store);
+assertCleanHtml(cHost.innerHTML, 'w4_633k::contracts');
+assert(cHost.innerHTML.includes('Rainbow Vein Multiplier'), 'Contracts tab must render Rainbow Vein Multiplier');
+
+console.log(`ALL VERIFICATIONS PASSED! (${totalRenders} full tab renders across 0-import + Worlds 1–4 [0..5 drones], Contracts 633k optimizer, Wiki math & paste/clear verified)`);

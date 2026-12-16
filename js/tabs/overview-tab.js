@@ -23,6 +23,7 @@ function renderZeroImportOverview(container, store) {
   const refMenus = [
     { id: 'drones', name: 'Drone Setups', sub: '5 Slot Unlocks, 7 Loadouts & 11 Suits', icon: UI.btnDrones },
     { id: 'construct', name: 'Construct', sub: 'World Monuments, 27 Statues & 21 Veins', icon: UI.btnConstruct },
+    { id: 'contracts', name: 'Contracts', sub: 'Points Optimizer & W1–W4 Contract Upgrades', icon: UI.btnContracts },
     { id: 'pets', name: 'Pets', sub: '16 Pets, Skins, Quests & Level Caps', icon: UI.btnPets },
     { id: 'stargazing', name: 'Stargazing', sub: '23 Constellations & 30 Black Hole Levels', icon: UI.btnStargazing },
     { id: 'fishing', name: 'Fishing', sub: 'Docks 1–11, Fish Cards & Tributes', icon: UI.btnFishing },
@@ -468,6 +469,7 @@ function buildSystemsSummary(s, worlds, droneCount) {
     { name: 'Obelisks', tab: 'challenges', icon: UI.btnObelisk, cur: s.obelisk_level || 0, max: 75, sub: `OB ${s.obelisk_level || 0}/75` },
     { name: 'Worlds & Quests', tab: 'construct', icon: UI.w4Monument, cur: worlds * 10 + (s.world_4_quest_progress || 0), max: 70, sub: `World ${worlds}/4 • WQ ${s.world_4_quest_progress || 0}/30` },
     { name: 'Statues', tab: 'construct', icon: UI.statueIcon, cur: statuePts, max: 72, sub: `${statuePts}/72 Tiers` },
+    { name: 'Contracts', tab: 'contracts', icon: UI.btnContracts, cur: (s.contracts_array || []).filter(x => x > 0).length, max: 34, sub: `${(s.contracts_array || []).filter(x => x > 0).length}/34 Active • Cap +${s.contract_cap_increase || 0}` },
     { name: 'Veins & 2x', tab: 'construct', icon: VEINS[15].img, cur: veinPts, max: 42, sub: `${veinPts}/42 Researched` },
     { name: 'Drones & Grades', tab: 'drones', icon: UI.btnDrones, cur: droneGrades, max: maxDroneGrades, sub: `${droneCount}/5 Slots • ${droneGrades}/${maxDroneGrades} Grd` },
     { name: 'Skill Tree', tab: 'skills', icon: UI.btnSkills, cur: skillPts, max: maxSkillPts, sub: `${skillPts}/${maxSkillPts} Ranks` },
