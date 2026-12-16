@@ -186,10 +186,12 @@ export function renderContractsTab(container, state, store) {
   `;
 
   const ptsInput = container.querySelector('#contract-pts-input');
+  const readPts = () => parsePointsInput(ptsInput ? ptsInput.value : activeBudget);
   const applyPts = () => {
-    store.updateFilter({ contractPoints: parsePointsInput(ptsInput.value) });
+    store.updateFilter({ contractPoints: readPts() });
   };
   container.querySelector('#btn-apply-cpts')?.addEventListener('click', applyPts);
+  ptsInput?.addEventListener('change', applyPts);
   ptsInput?.addEventListener('keydown', e => {
     if (e.key === 'Enter') applyPts();
   });
@@ -198,10 +200,16 @@ export function renderContractsTab(container, state, store) {
   });
 
   container.querySelectorAll('#contract-goal-tabs .seg-btn').forEach(b => {
-    b.addEventListener('click', () => store.updateFilter({ contractGoal: b.getAttribute('data-cgoal') }));
+    b.addEventListener('click', () => store.updateFilter({
+      contractPoints: readPts(),
+      contractGoal: b.getAttribute('data-cgoal'),
+    }));
   });
 
   container.querySelectorAll('#contract-world-tabs .seg-btn').forEach(b => {
-    b.addEventListener('click', () => store.updateFilter({ contractWorldFilter: b.getAttribute('data-cw') }));
+    b.addEventListener('click', () => store.updateFilter({
+      contractPoints: readPts(),
+      contractWorldFilter: b.getAttribute('data-cw'),
+    }));
   });
 }

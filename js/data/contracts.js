@@ -49,7 +49,7 @@ export const CONTRACT_UPGRADES = [
 
   // World 2 (OB 20–38)
   { idx: 9, world: 2, ob: 20, name: 'Bomb Dmg / Contract', perLvl: '+1% / Contract', baseMax: 1, baseCost: 100, img: UI.bombDmg, tags: ['obelisk', 'ores', 'balanced'], why: 'Scales bomb damage with completed contracts for floor clearing.' },
-  { idx: 10, world: 2, ob: 20, name: 'Vein Income Multiplier', perLvl: '+4%', baseMax: 1, baseCost: 120, img: UI.btnConstruct, tags: ['veins', 'stars', 'balanced'], why: 'Directly multiplies veins gained from every vein node.' },
+  { idx: 10, world: 2, ob: 20, name: 'Vein Income Multiplier', perLvl: '+4%', baseMax: 1, baseCost: 120, img: UI.btnConstruct, tags: ['veins', 'balanced'], why: 'Directly multiplies veins gained from every vein node.' },
   { idx: 11, world: 2, ob: 22, name: 'Pickaxe & Bomb Ultra Crit', perLvl: '+1%', baseMax: 5, baseCost: 150, img: UI.pickaxeDmg, tags: ['obelisk', 'balanced'], why: 'Adds Ultra Crit chance for both pickaxe and bombs.' },
   { idx: 12, world: 2, ob: 24, name: 'Golden Floor Multiplier', perLvl: '+3%', baseMax: 5, baseCost: 180, img: UI.btnContracts, tags: ['ores', 'contracts', 'balanced'], why: 'Multiplies ore and bar yields on Golden Floors.' },
   { idx: 13, world: 2, ob: 25, name: 'Golden Vein Chance', perLvl: '+1%', baseMax: 5, baseCost: 200, img: UI.btnConstruct, tags: ['veins', 'frogs', 'balanced'], why: 'More Golden Veins also directly increases Rainbow Vein rolls.' },
