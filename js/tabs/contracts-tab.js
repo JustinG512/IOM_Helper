@@ -1,4 +1,4 @@
-// Contracts Tab — Contract Points Optimizer, Respec Planner & World 1–4 Upgrades Table
+// Contracts Tab — Consolidated W1–W4 Optimizer, Cost Table & vs-Max % Loss Calculator
 import { UI } from '../data/ui-sprites.js';
 import { CONTRACT_GOALS } from '../data/contracts.js';
 import { fmt } from '../engine/format.js';
@@ -22,11 +22,11 @@ export function renderContractsTab(container, state, store) {
 
   const model = solveContractBuild(s, activeBudget, state.contractGoal || 'balanced');
   const worldFilter = state.contractWorldFilter || 'all';
-  const visibleUpgrades = model.items.filter(it => worldFilter === 'all' || String(it.world) === worldFilter);
+  const worldsToShow = worldFilter === 'all' ? [1, 2, 3, 4] : [Number(worldFilter)];
+  const activeGoal = CONTRACT_GOALS.find(g => g.key === (state.contractGoal || 'balanced'));
 
   container.innerHTML = `
     <div class="tab-view">
-      <!-- 1. CONTRACT POINTS & RESPEC OPTIMIZER -->
       <section class="box">
         <div class="box-head">
           <div class="box-title">
@@ -43,14 +43,14 @@ export function renderContractsTab(container, state, store) {
           </div>
         </div>
 
-        <div class="box-body" style="display:flex;flex-direction:column;gap:12px;">
+        <div class="box-body" style="display:flex;flex-direction:column;gap:10px;">
           <div style="display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap;">
             <div style="display:flex;flex-direction:column;gap:4px;">
               <label for="contract-pts-input" style="font-size:0.72rem;font-weight:600;color:var(--text-muted);">
-                Available Contract Points (e.g. 633k, 633000)
+                Available Contract Points
               </label>
               <div style="display:flex;align-items:center;gap:6px;">
-                <input id="contract-pts-input" type="text" class="search-input mono" style="min-width:150px;" value="${activeBudget}" placeholder="e.g. 633k" />
+                <input id="contract-pts-input" type="text" class="search-input mono" style="min-width:130px;" value="${activeBudget}" placeholder="e.g. 677k" />
                 <button class="btn btn-primary" id="btn-apply-cpts" type="button">Apply</button>
                 ${state.hasSave && estSpent > 0 ? `<button class="btn btn-quiet" id="btn-reset-cpts" type="button" title="Reset to points estimated from save's contracts_array">Save Est (${fmt(estSpent, 0)})</button>` : ''}
               </div>
@@ -68,129 +68,105 @@ export function renderContractsTab(container, state, store) {
             </div>
           </div>
 
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:8px 10px;background:var(--bg-inset);border:1px solid var(--border);border-radius:2px;font-size:0.76rem;">
-            <div>
-              <strong style="color:var(--text);">${CONTRACT_GOALS.find(g => g.key === (state.contractGoal || 'balanced'))?.label}:</strong>
-              <span style="color:var(--text-muted);">${CONTRACT_GOALS.find(g => g.key === (state.contractGoal || 'balanced'))?.desc}</span>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:7px 10px;background:var(--bg-inset);border:1px solid var(--border);border-radius:2px;font-size:0.75rem;">
+            <div style="color:var(--text-muted);">
+              <strong style="color:var(--text);">${activeGoal?.label}:</strong> ${activeGoal?.desc}
             </div>
-            <div class="mono" style="white-space:nowrap;">
-              Allocated: <strong style="color:var(--green);">${fmt(model.allocatedTotal, 0)}</strong> / ${fmt(model.budget, 0)}
-              <span style="color:var(--text-dim);margin-left:6px;">(${fmt(model.remaining, 0)} left)</span>
+            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+              ${model.budget > 0 ? `
+                <span class="mono" style="white-space:nowrap;">
+                  Allocated: <strong style="color:var(--green);">${fmt(model.allocatedTotal, 0)}</strong> / ${fmt(model.budget, 0)}
+                  <span style="color:var(--text-dim);">(${fmt(model.remaining, 0)} left)</span>
+                </span>
+              ` : ''}
+              <div class="seg-tabs" id="contract-world-tabs">
+                ${[
+                  { key: 'all', label: 'All' },
+                  { key: '1', label: 'W1' },
+                  { key: '2', label: 'W2' },
+                  { key: '3', label: 'W3' },
+                  { key: '4', label: 'W4' },
+                ].map(t => `<button class="seg-btn ${worldFilter === t.key ? 'active' : ''}" data-cw="${t.key}" type="button">${t.label}</button>`).join('')}
+              </div>
             </div>
-          </div>
-
-          ${model.budget > 0 ? `
-            <div class="data-table-wrap" style="border:1px solid var(--border);border-radius:2px;">
-              <table class="data-table">
-                <thead>
-                  <tr>
-                    <th>Upgrade (In-Game Order)</th>
-                    <th>Save → Target</th>
-                    <th>Points</th>
-                    <th>Role</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  ${[1, 2, 3, 4].map(w => {
-                    const group = model.items.filter(it => it.world === w && it.unlocked);
-                    if (!group.length) return '';
-                    return `
-                      <tr style="background:#191716;">
-                        <td colspan="4" style="font-size:0.72rem;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;color:var(--amber);padding:6px 11px;">
-                          World ${w} Upgrades
-                        </td>
-                      </tr>
-                      ${group.map(it => {
-                        const isZero = it.recLvl === 0;
-                        const isMaxed = it.recLvl >= it.effCap;
-                        return `
-                          <tr class="${isZero ? 'row-locked' : ''}">
-                            <td style="white-space:nowrap;">
-                              <div style="display:flex;align-items:center;gap:8px;">
-                                <img class="pixel" src="${it.img}" style="width:20px;height:20px;object-fit:contain;" alt="" />
-                                <strong style="color:var(--text);">${it.name}</strong>
-                                <span class="mono" style="font-size:0.7rem;color:var(--steel);">${it.perLvl}</span>
-                              </div>
-                            </td>
-                            <td class="mono" style="white-space:nowrap;">
-                              ${state.hasSave ? `<span style="color:var(--text-dim);">${it.curLvl} → </span>` : ''}
-                              <span class="tag ${isMaxed ? 'tag-green' : (isZero ? '' : 'tag-amber')}">
-                                ${isZero ? `0 / ${it.effCap} (Skip)` : `${it.recLvl} / ${it.effCap}${isMaxed ? ' Max' : ''}`}
-                              </span>
-                            </td>
-                            <td class="mono">${isZero ? '—' : fmt(it.recCost, 0)}</td>
-                            <td style="font-size:0.73rem;color:var(--text-muted);">${it.why}</td>
-                          </tr>
-                        `;
-                      }).join('')}
-                    `;
-                  }).join('')}
-                </tbody>
-              </table>
-            </div>
-          ` : `
-            <div style="font-size:0.78rem;color:var(--text-muted);padding:6px 2px;">
-              Enter your available Contract Points above (for example <code class="mono">633k</code>) and click <strong>Apply</strong> to calculate the optimal respec build for your unlocked World & Obelisk level.
-            </div>
-          `}
-        </div>
-      </section>
-
-      <!-- 2. ALL CONTRACT UPGRADES TABLE -->
-      <section class="box">
-        <div class="box-head">
-          <div class="box-title">
-            <img class="pixel" src="${UI.contractPoint}" alt="" />
-            <span>Contract Upgrades (${model.items.length})</span>
-          </div>
-          <div class="seg-tabs" id="contract-world-tabs">
-            ${[
-              { key: 'all', label: 'All' },
-              { key: '1', label: 'World 1' },
-              { key: '2', label: 'World 2' },
-              { key: '3', label: 'World 3' },
-              { key: '4', label: 'World 4' },
-            ].map(t => `<button class="seg-btn ${worldFilter === t.key ? 'active' : ''}" data-cw="${t.key}" type="button">${t.label}</button>`).join('')}
           </div>
         </div>
+
         <div class="data-table-wrap">
           <table class="data-table">
             <thead>
               <tr>
-                <th>Upgrade</th>
-                <th>World / OB</th>
-                <th>Per Level</th>
-                <th>Level / Cap</th>
-                <th>Next</th>
-                <th>Buy 10</th>
-                <th>Effect</th>
+                <th>Upgrade (In-Game Order)</th>
+                <th>Save</th>
+                <th>Next / 10x</th>
+                <th>Target</th>
+                <th>Points</th>
+                <th>vs 100% Cap</th>
               </tr>
             </thead>
             <tbody>
-              ${visibleUpgrades.map(it => {
-                const locked = state.hasSave && !it.unlocked;
-                const maxed = state.hasSave && it.curLvl >= it.effCap;
+              ${worldsToShow.map(w => {
+                const group = model.items.filter(it => it.world === w);
+                if (!group.length) return '';
                 return `
-                  <tr class="${locked ? 'row-locked' : ''}">
-                    <td style="white-space:nowrap;">
-                      <div style="display:flex;align-items:center;gap:8px;">
-                        <img class="pixel" src="${it.img}" style="width:20px;height:20px;object-fit:contain;" alt="" />
-                        <strong style="color:var(--text);">${it.name}</strong>
-                      </div>
+                  <tr style="background:#191716;">
+                    <td colspan="6" style="font-size:0.71rem;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;color:var(--amber);padding:6px 11px;">
+                      World ${w} Upgrades
                     </td>
-                    <td class="mono" style="white-space:nowrap;">W${it.world} • OB${it.ob}</td>
-                    <td class="mono" style="color:var(--steel);white-space:nowrap;">${it.perLvl}</td>
-                    <td class="mono" style="white-space:nowrap;">
-                      ${!state.hasSave
-                        ? `Base ${it.baseMax}`
-                        : (locked
-                          ? `<span class="tag tag-red">W${it.world} • OB${it.ob}</span>`
-                          : `<span class="tag ${maxed ? 'tag-green' : (it.curLvl > 0 ? 'tag-amber' : '')}">${it.curLvl} / ${it.effCap}</span>`)}
-                    </td>
-                    <td class="mono">${maxed ? 'Max' : fmt(it.buy1Cost, 0)}</td>
-                    <td class="mono">${maxed ? 'Max' : (it.buy10Count > 0 ? `${fmt(it.buy10Cost, 0)}` : '—')}</td>
-                    <td style="font-size:0.73rem;color:var(--text-muted);">${it.why}</td>
                   </tr>
+                  ${group.map(it => {
+                    const locked = state.hasSave && !it.unlocked;
+                    const saveMaxed = state.hasSave && it.curLvl >= it.effCap;
+                    const isZero = model.budget > 0 && it.unlocked && it.recLvl === 0;
+                    const isTargetMax = model.budget > 0 && it.unlocked && it.recLvl >= it.effCap;
+
+                    let vsCapHtml = '<span style="color:var(--text-dim);">—</span>';
+                    if (locked) {
+                      vsCapHtml = `<span style="color:var(--text-dim);">Unlocks W${it.world} OB${it.ob}</span>`;
+                    } else if (model.budget > 0) {
+                      if (isTargetMax) {
+                        vsCapHtml = '<span style="color:var(--green);font-size:0.72rem;">✓ 100%</span>';
+                      } else if (it.loss) {
+                        const relStr = it.loss.relLossPct !== null
+                          ? ` <span style="color:var(--text-muted);">(${it.loss.relLossPct < 0.1 ? '<0.1' : it.loss.relLossPct.toFixed(1)}% total)</span>`
+                          : '';
+                        vsCapHtml = `<span class="mono" style="font-size:0.72rem;color:var(--amber);">${it.loss.missingLabel}${relStr}</span>`;
+                      }
+                    } else {
+                      vsCapHtml = `<span style="font-size:0.72rem;color:var(--text-muted);">${it.why}</span>`;
+                    }
+
+                    return `
+                      <tr class="${locked || isZero ? 'row-locked' : ''}" title="${it.why}">
+                        <td style="white-space:nowrap;">
+                          <div style="display:flex;align-items:center;gap:8px;">
+                            <img class="pixel" src="${it.img}" style="width:20px;height:20px;object-fit:contain;" alt="" />
+                            <strong style="color:var(--text);">${it.name}</strong>
+                            <span class="mono" style="font-size:0.7rem;color:var(--steel);">${it.perLvl}</span>
+                          </div>
+                        </td>
+                        <td class="mono" style="white-space:nowrap;">
+                          ${!state.hasSave
+                            ? `Base ${it.baseMax}`
+                            : (locked
+                              ? `<span class="tag tag-red">OB${it.ob}</span>`
+                              : `<span class="tag ${saveMaxed ? 'tag-green' : ''}">${it.curLvl}/${it.effCap}</span>`)}
+                        </td>
+                        <td class="mono" style="white-space:nowrap;font-size:0.72rem;color:var(--text-muted);">
+                          ${saveMaxed ? 'Max' : `${fmt(it.buy1Cost, 0)} / ${it.buy10Count > 0 ? fmt(it.buy10Cost, 0) : '—'}`}
+                        </td>
+                        <td class="mono" style="white-space:nowrap;">
+                          ${model.budget <= 0 || locked
+                            ? '—'
+                            : `<span class="tag ${isTargetMax ? 'tag-green' : (isZero ? '' : 'tag-amber')}">${isZero ? `0/${it.effCap} (Skip)` : `${it.recLvl}/${it.effCap}${isTargetMax ? ' Max' : ''}`}</span>`}
+                        </td>
+                        <td class="mono" style="white-space:nowrap;">
+                          ${model.budget > 0 && !locked && it.recCost > 0 ? fmt(it.recCost, 0) : '—'}
+                        </td>
+                        <td>${vsCapHtml}</td>
+                      </tr>
+                    `;
+                  }).join('')}
                 `;
               }).join('')}
             </tbody>

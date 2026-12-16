@@ -299,7 +299,14 @@ assert(
 
 const cHost = makeMockContainer();
 renderContractsTab(cHost, store, store);
-assertCleanHtml(cHost.innerHTML, 'w4_633k::contracts');
+assertCleanHtml(cHost.innerHTML, 'w4_677k::contracts');
 assert(cHost.innerHTML.includes('Rainbow Vein Multiplier'), 'Contracts tab must render Rainbow Vein Multiplier');
+
+// Verify Balanced build shows % loss vs 100% cap on unfilled stats
+store.updateFilter({ contractPoints: 677000, contractGoal: 'balanced' });
+const balHost = makeMockContainer();
+renderContractsTab(balHost, store, store);
+assertCleanHtml(balHost.innerHTML, 'w4_677k_balanced::contracts');
+assert(balHost.innerHTML.includes('% total)'), 'Balanced build must show % total stat loss on unfilled upgrades');
 
 console.log(`ALL VERIFICATIONS PASSED! (${totalRenders} full tab renders across 0-import + Worlds 1–4 [0..5 drones], Contracts 633k optimizer, Wiki math & paste/clear verified)`);

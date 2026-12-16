@@ -76,6 +76,69 @@ function getGoalWeight(upg, goalKey, s) {
   return w;
 }
 
+// Computes the missing bonus and relative % loss vs a maxed (effCap) upgrade using the imported save stats
+export function computeContractStatLoss(item, s) {
+  const missing = Math.max(0, item.effCap - item.recLvl);
+  if (missing === 0) return null;
+
+  // Map each upgrade to its additive step per level and corresponding save stat (if present)
+  const statMap = {
+    2:  { step: 2,    unit: '%', cur: s?.pickaxe_super_crit_chance },
+    3:  { step: 3,    unit: '%', cur: s?.bomb_recharge_speed },
+    7:  { step: 1,    unit: '%', cur: s?.craft_10x_chance },
+    8:  { step: 15,   unit: '%', cur: (s?.ore_sell_price_multi || 1) * 100 },
+    10: { step: 4,    unit: '%', cur: (s?.vein_income_multi || 1) * 100 },
+    11: { step: 1,    unit: '%', cur: s?.pickaxe_ultra_crit_chance },
+    12: { step: 3,    unit: '%', cur: (s?.golden_floor_multi || 1) * 100 },
+    13: { step: 1,    unit: '%', cur: s?.golden_vein_chance },
+    14: { step: 3,    unit: '%', cur: s?.super_star_spawn_multi ? s.super_star_spawn_multi * 100 : null },
+    15: { step: 2,    unit: '%', cur: (s?.rainbow_floor_multi || 1) * 100 },
+    16: { step: 1,    unit: '%', cur: (s?.game_speed_multi || 1) * 100 },
+    17: { step: 0.15, unit: '%', cur: s?.super_star_supernova_chance },
+    18: { step: 0.5,  unit: '%', cur: s?.golden_floor_chance },
+    20: { step: 5,    unit: '%', cur: (s?.void_portal_multi || 1) * 100 },
+    22: { step: 0.2,  unit: '%', cur: s?.rainbow_floor_chance },
+    23: { step: 2,    unit: '%', cur: (s?.vein_spawn_rate_multi || 1) * 100 },
+    24: { step: 2,    unit: '%', cur: (s?.star_spawn_rate || 1) * 100 },
+    25: { mult: 1.08 },
+    26: { step: 0.2,  unit: '%', cur: s?.golden_ore_chance },
+    27: { step: 2,    unit: '%', cur: s?.pickaxe_omega_crit_chance },
+    28: { step: 0.2,  unit: '%', cur: s?.star_supergiant_chance },
+    29: { step: 0.1,  unit: '%', cur: s?.super_star_supergiant_chance },
+    30: { step: 1,    unit: '%', cur: (s?.rainbow_vein_multi || 1) * 100 },
+    31: { step: 0.5,  unit: '%', cur: (s?.prismatic_floor_multi || 1) * 100 },
+    32: { step: 0.65, unit: '%', cur: (s?.all_star_multi || 1) * 100 },
+    33: { step: 0.1,  unit: '%', cur: s?.lootfrog_triple_spawn_chance },
+    34: { step: 0.1,  unit: '%', cur: s?.golden_void_portal_chance },
+  };
+
+  const spec = statMap[item.idx];
+  if (spec?.mult) {
+    const lossPct = (1 - Math.pow(spec.mult, item.recLvl) / Math.pow(spec.mult, item.effCap)) * 100;
+    return {
+      missingLabel: `${Math.pow(spec.mult, item.recLvl).toFixed(2)}x vs ${Math.pow(spec.mult, item.effCap).toFixed(2)}x`,
+      relLossPct: lossPct,
+    };
+  }
+  if (!spec) {
+    const relLossPct = (missing / Math.max(1, item.effCap)) * 100;
+    return { missingLabel: `-${missing} lvls`, relLossPct: null };
+  }
+
+  const missingAmt = missing * spec.step;
+  const missingLabel = `-${missingAmt >= 1 ? missingAmt.toFixed(1).replace(/\.0$/, '') : missingAmt.toFixed(2)}${spec.unit}`;
+
+  if (typeof spec.cur === 'number' && spec.cur > 0) {
+    // Estimate max-contract value = current save stat + missing levels not already in save
+    const notInSave = Math.max(0, item.effCap - (item.curLvl || 0));
+    const maxVal = spec.cur + notInSave * spec.step;
+    const relLossPct = (missingAmt / Math.max(0.01, maxVal)) * 100;
+    return { missingLabel, relLossPct };
+  }
+
+  return { missingLabel, relLossPct: null };
+}
+
 export function solveContractBuild(s, budgetPoints, goalKey = 'balanced') {
   const ob = s?.obelisk_level || 0;
   const worlds = getWorldsUnlocked(s);
@@ -100,6 +163,7 @@ export function solveContractBuild(s, budgetPoints, goalKey = 'balanced') {
       weight,
       recLvl: 0,
       recCost: 0,
+      loss: null,
     };
   });
 
@@ -130,6 +194,10 @@ export function solveContractBuild(s, budgetPoints, goalKey = 'balanced') {
     best.recLvl += 1;
     best.recCost += bestStepCost;
     remaining -= bestStepCost;
+  }
+
+  for (const it of items) {
+    it.loss = it.unlocked ? computeContractStatLoss(it, s) : null;
   }
 
   const spentOnSave = estimateSpentContractPoints(s);
