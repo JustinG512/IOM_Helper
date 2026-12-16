@@ -32,8 +32,12 @@ const TAB_RENDERERS = {
   stats: renderEconomyStatsTab,
 };
 
+export const APP_VERSION = 'v2.4.0';
+
 export function initApp() {
   document.getElementById('brand-logo').src = UI.logo;
+  const verEl = document.getElementById('app-version');
+  if (verEl) verEl.textContent = APP_VERSION;
 
   const drawer = document.getElementById('import-drawer');
   const exportInputEl = document.getElementById('export-input');
