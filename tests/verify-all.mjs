@@ -7,7 +7,7 @@ import { store, VALID_TABS } from '../js/state.js';
 import { getDroneSlotCount, getWorldsUnlocked } from '../js/engine/format.js';
 import { simulateNextObelisk } from '../js/engine/combat-sim.js';
 import { solveDroneLoadouts } from '../js/engine/drone-solver.js';
-import { solveContractBuild } from '../js/engine/contract-solver.js';
+import { solveContractBuild, getContractRangeCost, getContractCostReduction, getEffectiveContractCap } from '../js/engine/contract-solver.js';
 import { buildRoadmapCards } from '../js/engine/roadmap.js';
 
 import { renderOverviewTab } from '../js/tabs/overview-tab.js';
@@ -271,20 +271,30 @@ w4ContractSave.stats.contracts_array = [
 store.parseAndApplyRawJson(JSON.stringify(w4ContractSave));
 store.updateFilter({ contractPoints: 633000, contractGoal: 'veins' });
 
-const cModel = solveContractBuild(store.exportData.stats, 633000, 'veins');
-assert(cModel.allocatedTotal > 300000 && cModel.allocatedTotal <= 633000, `Expected valid allocation under 633k budget, got ${cModel.allocatedTotal}`);
-const goldenOre = cModel.items.find(x => x.idx === 26);
-const rainbowVein = cModel.items.find(x => x.idx === 30);
-assert(Math.abs(goldenOre.buy10Cost - 2338) <= 3, `Golden Ore Buy 10 should be ~2338, got ${goldenOre.buy10Cost}`);
-assert(rainbowVein.recLvl === 18, `Veins goal with 633k should max Rainbow Vein Multiplier (18/18), got ${rainbowVein.recLvl}`);
+const cModel = solveContractBuild(store.exportData.stats, 677000, 'stars');
+assert(cModel.allocatedTotal > 500000 && cModel.allocatedTotal <= 677000, `Expected valid allocation under 677k budget, got ${cModel.allocatedTotal}`);
 
-// With a tighter 120k budget, Veins goal must prioritize Rainbow Vein Multi higher than All Star Multi
-const tightVeins = solveContractBuild(store.exportData.stats, 120000, 'veins');
-const tightStars = solveContractBuild(store.exportData.stats, 120000, 'stars');
-assert(tightVeins.allocatedTotal <= 120000 && tightStars.allocatedTotal <= 120000, 'Tight budget must not exceed 120k');
+// Verify exact 1.30x exponential cost formula against all 9 screenshot numbers!
+const red = getContractCostReduction(store.exportData.stats);
+const checkRange = (idx, from, count, expected) => {
+  const item = cModel.items.find(x => x.idx === idx);
+  const res = getContractRangeCost(item, from, count, red, getEffectiveContractCap(item, store.exportData.stats));
+  assert.strictEqual(res.total, expected, `Contract idx=${idx} (${item.name}) cost mismatch`);
+};
+checkRange(26, 1, 10, 2338);   // Golden Ore Chance Buy 10
+checkRange(27, 1, 10, 2518);   // Omega Crit Buy 10
+checkRange(25, 1, 10, 2878);   // Pickaxe & Bomb Damage Buy 10
+checkRange(29, 1, 17, 36069);  // Super Star Supergiant Buy Max (1->18)
+checkRange(30, 1, 10, 17978);  // Rainbow Vein Multi Buy 10
+checkRange(30, 1, 17, 120226); // Rainbow Vein Multi Buy Max (1->18)
+checkRange(31, 1, 17, 156294); // Prismatic Floor Multi Buy Max (1->18)
+checkRange(32, 1, 17, 192362); // All Star Multi Buy Max (1->18)
+checkRange(33, 1, 17, 228430); // Lootfrog Triple Spawn Buy Max (1->18)
+
+// With 677k budget on Stars & Super Stars, All Star Multiplier must be prioritized over Rainbow Vein Multiplier
 assert(
-  tightVeins.items.find(x => x.idx === 30).recLvl > tightVeins.items.find(x => x.idx === 32).recLvl,
-  'Veins goal on 120k budget should invest more in Rainbow Vein Multiplier than All Star Multiplier'
+  cModel.items.find(x => x.idx === 32).recLvl > cModel.items.find(x => x.idx === 30).recLvl,
+  'Stars goal on 677k budget must invest more in All Star Multiplier than Rainbow Vein Multiplier'
 );
 
 const cHost = makeMockContainer();

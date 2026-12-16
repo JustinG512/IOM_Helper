@@ -16,9 +16,9 @@ export function getContractCostReduction(s) {
   return typeof red === 'number' && red > 0 ? red : 1;
 }
 
-// Linear +7% per level scaling verified against in-game Buy-10 screenshots
+// Exact 1.30x per-level exponential scaling verified against in-game Buy-10 & Buy-Max screenshots
 export function getContractLevelCost(upg, nextLevelNum, costRed) {
-  const raw = upg.baseCost * (1 + 0.07 * Math.max(0, nextLevelNum - 1)) * costRed;
+  const raw = upg.baseCost * Math.pow(1.3, Math.max(0, nextLevelNum - 1)) * costRed;
   return Math.max(1, Math.round(raw));
 }
 
