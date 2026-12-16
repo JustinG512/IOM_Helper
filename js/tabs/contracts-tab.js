@@ -79,37 +79,52 @@ export function renderContractsTab(container, state, store) {
             </div>
           </div>
 
-          ${model.recommended.length ? `
+          ${model.budget > 0 ? `
             <div class="data-table-wrap" style="border:1px solid var(--border);border-radius:2px;">
               <table class="data-table">
                 <thead>
                   <tr>
-                    <th>Recommended Upgrade</th>
-                    <th>World</th>
+                    <th>Upgrade (In-Game Order)</th>
                     <th>Save → Target</th>
                     <th>Points</th>
                     <th>Role</th>
                   </tr>
                 </thead>
                 <tbody>
-                  ${model.recommended.map(it => `
-                    <tr>
-                      <td style="white-space:nowrap;">
-                        <div style="display:flex;align-items:center;gap:8px;">
-                          <img class="pixel" src="${it.img}" style="width:20px;height:20px;object-fit:contain;" alt="" />
-                          <strong style="color:var(--text);">${it.name}</strong>
-                          <span class="mono" style="font-size:0.7rem;color:var(--steel);">${it.perLvl}</span>
-                        </div>
-                      </td>
-                      <td class="mono">W${it.world}</td>
-                      <td class="mono" style="white-space:nowrap;">
-                        ${state.hasSave ? `<span style="color:var(--text-dim);">${it.curLvl} → </span>` : ''}
-                        <span class="tag ${it.recLvl >= it.effCap ? 'tag-green' : 'tag-amber'}">${it.recLvl} / ${it.effCap}</span>
-                      </td>
-                      <td class="mono">${fmt(it.recCost, 0)}</td>
-                      <td style="font-size:0.73rem;color:var(--text-muted);">${it.why}</td>
-                    </tr>
-                  `).join('')}
+                  ${[1, 2, 3, 4].map(w => {
+                    const group = model.items.filter(it => it.world === w && it.unlocked);
+                    if (!group.length) return '';
+                    return `
+                      <tr style="background:#191716;">
+                        <td colspan="4" style="font-size:0.72rem;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;color:var(--amber);padding:6px 11px;">
+                          World ${w} Upgrades
+                        </td>
+                      </tr>
+                      ${group.map(it => {
+                        const isZero = it.recLvl === 0;
+                        const isMaxed = it.recLvl >= it.effCap;
+                        return `
+                          <tr class="${isZero ? 'row-locked' : ''}">
+                            <td style="white-space:nowrap;">
+                              <div style="display:flex;align-items:center;gap:8px;">
+                                <img class="pixel" src="${it.img}" style="width:20px;height:20px;object-fit:contain;" alt="" />
+                                <strong style="color:var(--text);">${it.name}</strong>
+                                <span class="mono" style="font-size:0.7rem;color:var(--steel);">${it.perLvl}</span>
+                              </div>
+                            </td>
+                            <td class="mono" style="white-space:nowrap;">
+                              ${state.hasSave ? `<span style="color:var(--text-dim);">${it.curLvl} → </span>` : ''}
+                              <span class="tag ${isMaxed ? 'tag-green' : (isZero ? '' : 'tag-amber')}">
+                                ${isZero ? `0 / ${it.effCap} (Skip)` : `${it.recLvl} / ${it.effCap}${isMaxed ? ' Max' : ''}`}
+                              </span>
+                            </td>
+                            <td class="mono">${isZero ? '—' : fmt(it.recCost, 0)}</td>
+                            <td style="font-size:0.73rem;color:var(--text-muted);">${it.why}</td>
+                          </tr>
+                        `;
+                      }).join('')}
+                    `;
+                  }).join('')}
                 </tbody>
               </table>
             </div>

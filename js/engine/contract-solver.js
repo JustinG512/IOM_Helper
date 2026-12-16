@@ -4,10 +4,6 @@ import { getWorldsUnlocked } from './format.js';
 
 export function getEffectiveContractCap(upg, s) {
   const capInc = s?.contract_cap_increase || 0;
-  // Per-contract damage upgrades stay at 1 if unscaled, otherwise add capInc
-  if (upg.idx === 0 || upg.idx === 9) {
-    return Math.max(upg.baseMax, s?.contracts_array?.[upg.idx] || 1);
-  }
   return upg.baseMax + capInc;
 }
 
