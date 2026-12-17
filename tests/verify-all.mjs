@@ -282,6 +282,11 @@ const checkRange = (idx, from, count, expected) => {
   assert.strictEqual(res.total, expected, `Contract idx=${idx} (${item.name}) cost mismatch`);
 };
 checkRange(1, 0, 18, 675);    // Triple Craft Chance Buy Max (0->18)
+checkRange(11, 1, 22, 13505); // Ore Sell Price Buy Max (1->23)
+checkRange(12, 1, 17, 4810);  // Vein Income Multi Buy Max (1->18)
+checkRange(13, 1, 17, 6010);  // Ultra Crit Buy Max (1->18)
+checkRange(14, 1, 17, 7214);  // Golden Floor Multi Buy Max (1->18)
+checkRange(15, 1, 17, 8416);  // Golden Vein Chance Buy Max (1->18)
 checkRange(26, 1, 10, 2338);   // Golden Ore Chance Buy 10
 checkRange(27, 1, 10, 2518);   // Omega Crit Buy 10
 checkRange(25, 1, 10, 2878);   // Pickaxe & Bomb Damage Buy 10
