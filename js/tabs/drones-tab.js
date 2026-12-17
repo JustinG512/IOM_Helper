@@ -104,6 +104,11 @@ export function buildLoadoutsSectionHtml(state) {
 
               <div class="loadout-items">
                 ${ld.items.map(it => `<span class="item-pill"><img class="pixel" src="${it.img}" alt="" /><span>${it.txt}</span></span>`).join('')}
+                ${ld.contractGoal ? `
+                  <a class="item-pill" href="#contracts" data-jump-contracts="${ld.contractGoal}" style="border-color:#705528;color:var(--amber);text-decoration:none;font-weight:600;">
+                    <img class="pixel" src="${UI.btnContracts}" alt="" /><span>Contracts: ${ld.contractLabel} →</span>
+                  </a>
+                ` : ''}
               </div>
             </article>
           `).join('')}
@@ -119,6 +124,15 @@ export function bindLoadoutsEvents(rootEl, store) {
   });
   rootEl.querySelectorAll('[data-pm]').forEach(btn => {
     btn.addEventListener('click', () => store.updateFilter({ playMode: btn.getAttribute('data-pm') }));
+  });
+  rootEl.querySelectorAll('[data-jump-contracts]').forEach(link => {
+    link.addEventListener('click', e => {
+      e.preventDefault();
+      store.jumpToContracts(link.getAttribute('data-jump-contracts'));
+      if (typeof window !== 'undefined' && typeof window.scrollTo === 'function') {
+        try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (err) {}
+      }
+    });
   });
 }
 

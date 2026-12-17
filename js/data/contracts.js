@@ -38,14 +38,14 @@ export const CONTRACT_GOALS = [
 export const CONTRACT_UPGRADES = [
   // World 1 (OB 12–18)
   { idx: 0, world: 1, ob: 12, name: 'Pickaxe Dmg / Contract', perLvl: '+1% / Contract', baseMax: 1, baseCost: 10, img: UI.pickaxeDmg, tags: ['obelisk', 'balanced'], why: 'Scales pickaxe damage for every contract completed this prestige.' },
-  { idx: 1, world: 1, ob: 12, name: 'Triple Craft Chance', perLvl: '+1%', baseMax: 5, baseCost: 8, img: UI.btnContracts, tags: ['ores', 'contracts', 'balanced'], why: 'Increases 3x bar craft output for faster contract completion.' },
-  { idx: 2, world: 1, ob: 12, name: 'Pickaxe Super Crit Chance', perLvl: '+2%', baseMax: 5, baseCost: 10, img: UI.pickaxeDmg, tags: ['obelisk', 'balanced'], why: 'Boosts pickaxe super crit consistency.' },
-  { idx: 3, world: 1, ob: 12, name: 'Bomb Recharge Rate', perLvl: '+3%', baseMax: 5, baseCost: 12, img: UI.bombDmg, tags: ['stars', 'veins', 'ores', 'contracts', 'obelisk', 'frogs', 'balanced'], why: 'Faster bomb cycling for Transmuter, Veinmorpher, BoP & Frogger.' },
-  { idx: 4, world: 1, ob: 12, name: 'EXP Gain', perLvl: '+10%', baseMax: 5, baseCost: 10, img: UI.btnStats, tags: ['contracts', 'balanced'], why: 'Faster player levels during auto-prestige loops.' },
-  { idx: 5, world: 1, ob: 12, name: 'Prestige Point Gain', perLvl: '+10%', baseMax: 5, baseCost: 12, img: UI.btnStats, tags: ['contracts', 'balanced'], why: 'Increases Prestige Points earned per reset.' },
-  { idx: 6, world: 1, ob: 14, name: 'Upgrade Bar Cost', perLvl: '-5%', baseMax: 3, baseCost: 18, img: UI.btnWorkshop, tags: ['ores', 'contracts', 'obelisk', 'balanced'], why: 'Reduces bar cost on regular and prestige upgrades.' },
-  { idx: 7, world: 1, ob: 16, name: '10x Craft Chance', perLvl: '+1%', baseMax: 3, baseCost: 22, img: UI.btnContracts, tags: ['ores', 'contracts', 'balanced'], why: 'High-leverage bar crafting multiplier for deep contracts.' },
-  { idx: 8, world: 1, ob: 18, name: 'Ore Sell Price', perLvl: '+15%', baseMax: 3, baseCost: 20, img: UI.btnStore, tags: ['ores', 'balanced'], why: 'Boosts gold income from selling ores.' },
+  { idx: 1, world: 1, ob: 12, name: 'Triple Craft Chance', perLvl: '+1%', baseMax: 5, baseCost: 14, img: UI.btnContracts, tags: ['ores', 'contracts', 'balanced'], why: 'Increases 3x bar craft output for faster contract completion.' },
+  { idx: 2, world: 1, ob: 12, name: 'Pickaxe Super Crit Chance', perLvl: '+2%', baseMax: 5, baseCost: 18, img: UI.pickaxeDmg, tags: ['obelisk', 'balanced'], why: 'Boosts pickaxe super crit consistency.' },
+  { idx: 3, world: 1, ob: 12, name: 'Bomb Recharge Rate', perLvl: '+3%', baseMax: 5, baseCost: 22, img: UI.bombDmg, tags: ['stars', 'veins', 'ores', 'contracts', 'obelisk', 'frogs', 'balanced'], why: 'Faster bomb cycling for Transmuter, Veinmorpher, BoP & Frogger.' },
+  { idx: 4, world: 1, ob: 12, name: 'EXP Gain', perLvl: '+10%', baseMax: 5, baseCost: 26, img: UI.btnStats, tags: ['contracts', 'balanced'], why: 'Faster player levels during auto-prestige loops.' },
+  { idx: 5, world: 1, ob: 12, name: 'Prestige Point Gain', perLvl: '+10%', baseMax: 5, baseCost: 30, img: UI.btnStats, tags: ['contracts', 'balanced'], why: 'Increases Prestige Points earned per reset.' },
+  { idx: 6, world: 1, ob: 14, name: 'Upgrade Bar Cost', perLvl: '-5%', baseMax: 3, baseCost: 35, img: UI.btnWorkshop, tags: ['ores', 'contracts', 'obelisk', 'balanced'], why: 'Reduces bar cost on regular and prestige upgrades.' },
+  { idx: 7, world: 1, ob: 16, name: '10x Craft Chance', perLvl: '+1%', baseMax: 3, baseCost: 40, img: UI.btnContracts, tags: ['ores', 'contracts', 'balanced'], why: 'High-leverage bar crafting multiplier for deep contracts.' },
+  { idx: 8, world: 1, ob: 18, name: 'Ore Sell Price', perLvl: '+15%', baseMax: 3, baseCost: 45, img: UI.btnStore, tags: ['ores', 'balanced'], why: 'Boosts gold income from selling ores.' },
 
   // World 2 (OB 20–38)
   { idx: 9, world: 2, ob: 20, name: 'Bomb Dmg / Contract', perLvl: '+1% / Contract', baseMax: 1, baseCost: 35, img: UI.bombDmg, tags: ['obelisk', 'ores', 'balanced'], why: 'Scales bomb damage with completed contracts for floor clearing.' },

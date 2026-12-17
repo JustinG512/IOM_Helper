@@ -363,6 +363,8 @@ export function solveDroneLoadouts(s, playMode = 'online') {
   setups.push({
     id: 'early_push',
     minOb: 2,
+    contractGoal: 'obelisk',
+    contractLabel: 'Obelisk & Boss Push',
     neededNow: ob >= 2 && ob < 23,
     badge: ob < 18 ? `Active • Early W1 Pre-Fuel (${droneCount} ${droneCount===1?'Drone':'Drones'})` : 'World 1 Bomb, Ore & Challenge Push',
     title: 'Early World 1 Obelisk, Bomb & Ore Push',
@@ -388,6 +390,8 @@ export function solveDroneLoadouts(s, playMode = 'online') {
   setups.push({
     id: 'stars',
     minOb: 23,
+    contractGoal: 'stars',
+    contractLabel: 'Stars & Super Stars',
     neededNow: ob >= 23 && (
       (worlds === 2 && (s?.stars_star_level_array?.[4] || 0) < 4) ||
       (worlds === 3 && (bh < 14 || (trib[7] || 0) === 2)) ||
@@ -424,6 +428,8 @@ export function solveDroneLoadouts(s, playMode = 'online') {
   setups.push({
     id: 'veins',
     minOb: 19,
+    contractGoal: 'veins',
+    contractLabel: 'Veins & Rainbow Veins',
     neededNow: ob >= 19 && (worlds < 4 || (s?.vein_researched_array || 0) < 21 || w4StatuesBuilt < 9),
     badge: ob < 19 ? 'Unlocks at Obelisk 19' : (worlds === 3 ? 'Priority • 1.00q W3 Veins & 160t Volcano' : `Priority • World ${worlds} Statues & Monument Veins`),
     title: 'Monument & Statue Veins (Veinseeker + Void)',
@@ -458,6 +464,8 @@ export function solveDroneLoadouts(s, playMode = 'online') {
   setups.push({
     id: 'gems',
     minOb: 2,
+    contractGoal: worlds >= 4 ? 'frogs' : 'balanced',
+    contractLabel: worlds >= 4 ? 'Lootfrogs & W4 Prep' : 'Balanced (All-Around)',
     neededNow: ob >= 2 && (worlds <= 3 || butterflyLvl < 20 || (ob >= 64 && (prismGrd < 25 || prismSuit < 15))),
     badge: (ob >= 64 && (prismGrd < 20 || prismSuit < 15 || butterflyLvl < 5))
       ? `Priority • Gems${butterflyLvl < 5 && bh >= 1 ? ' + Butterfly Lv 5' : ''} + Gen Lv 30 + Prism Gr 25`
@@ -487,6 +495,8 @@ export function solveDroneLoadouts(s, playMode = 'online') {
   setups.push({
     id: 'bars',
     minOb: 18,
+    contractGoal: 'ores',
+    contractLabel: 'Ores, Bars & Contracts',
     neededNow: ob >= 18 && (
       (worlds === 2 && [0,1,2,3,4,5,6,7,8].filter(i => (s?.[`statue_${i}_set1`] || 0) >= 3).length < 9) ||
       (worlds === 3 && ((trib[7] || 0) < 3 || (trib[8] || 0) < 3)) ||
@@ -525,6 +535,8 @@ export function solveDroneLoadouts(s, playMode = 'online') {
   setups.push({
     id: 'fishing',
     minOb: 37,
+    contractGoal: 'balanced',
+    contractLabel: 'Balanced (All-Around)',
     neededNow: ob >= 37 && (
       (worlds === 3 && ((trib[5] || 0) < 3 || infLegs < 4 || (legCards[8] || 0) === 0 || (regFish[43] || 0) < 3)) ||
       (worlds >= 4 && (trib[10] || 0) < 3)
@@ -567,6 +579,8 @@ export function solveDroneLoadouts(s, playMode = 'online') {
   setups.push({
     id: 'contracts',
     minOb: 12,
+    contractGoal: 'ores',
+    contractLabel: 'Ores, Bars & Contracts',
     neededNow: ob >= 12 && (!hasAutoPrestige || (dcDone < 10 && (s?.challenge_upgrades_array?.[26] || 0) > 0) || worlds >= 4),
     badge: ob < 12 ? 'Unlocks at Obelisk 12' : (dcDone < 10 && (s?.challenge_upgrades_array?.[26] || 0) > 0 ? 'Needed • Contracts & DC9 Rainbow Veins' : 'Contract Points & Bar Farming'),
     title: (s?.challenge_upgrades_array?.[26] || 0) > 0 && dcDone < 10
@@ -596,6 +610,8 @@ export function solveDroneLoadouts(s, playMode = 'online') {
   setups.push({
     id: 'w4home',
     minOb: 64,
+    contractGoal: 'balanced',
+    contractLabel: 'Balanced (All-Around)',
     neededNow: worlds >= 4,
     badge: worlds >= 4 ? `Priority • W4 Quests, Statues & ${droneCount}/5 Drones` : 'Post-Monument Preview • World 4 Floor 115',
     title: 'World 4 Floor 115 Home (Ores, Veins, Eridanus & Drone Shards)',

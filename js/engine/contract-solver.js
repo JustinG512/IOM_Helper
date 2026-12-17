@@ -168,7 +168,23 @@ export function solveContractBuild(s, budgetPoints, goalKey = 'balanced') {
   });
 
   // Simulate fresh respec allocation from 0 up to effCap by highest ROI (weight / nextCost)
+  // Respects in-game prerequisite: "Need 1 of Previous Upgrade" before buying the next upgrade
   let remaining = budget;
+  const unlockedItems = items.filter(it => it.unlocked);
+  if (remaining > 0 && unlockedItems.length > 0) {
+    // Seed 1 level in each unlocked prerequisite if affordable so higher-world upgrades are reachable
+    for (const it of unlockedItems) {
+      const c1 = getContractLevelCost(it, 1, costRed);
+      if (c1 <= remaining) {
+        it.recLvl = 1;
+        it.recCost = c1;
+        remaining -= c1;
+      } else {
+        break;
+      }
+    }
+  }
+
   const maxIterations = 2000;
   let iter = 0;
 
@@ -177,8 +193,10 @@ export function solveContractBuild(s, budgetPoints, goalKey = 'balanced') {
     let bestRoi = -1;
     let bestStepCost = 0;
 
-    for (const it of items) {
+    for (let i = 0; i < items.length; i++) {
+      const it = items[i];
       if (!it.unlocked || it.recLvl >= it.effCap) continue;
+      if (i > 0 && items[i - 1].recLvl < 1) continue;
       const stepCost = getContractLevelCost(it, it.recLvl + 1, costRed);
       if (stepCost > remaining) continue;
       // Scale ROI gently so lower-cost high-value upgrades cap before dumping all points into one expensive W4 node

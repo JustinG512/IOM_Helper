@@ -281,6 +281,7 @@ const checkRange = (idx, from, count, expected) => {
   const res = getContractRangeCost(item, from, count, red, getEffectiveContractCap(item, store.exportData.stats));
   assert.strictEqual(res.total, expected, `Contract idx=${idx} (${item.name}) cost mismatch`);
 };
+checkRange(1, 0, 18, 675);    // Triple Craft Chance Buy Max (0->18)
 checkRange(26, 1, 10, 2338);   // Golden Ore Chance Buy 10
 checkRange(27, 1, 10, 2518);   // Omega Crit Buy 10
 checkRange(25, 1, 10, 2878);   // Pickaxe & Bomb Damage Buy 10

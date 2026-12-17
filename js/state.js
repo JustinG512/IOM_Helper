@@ -124,6 +124,19 @@ export const store = {
     this.notify();
   },
 
+  jumpToContracts(goalKey) {
+    if (goalKey) this.contractGoal = goalKey;
+    this.activeTab = 'contracts';
+    if (typeof window !== 'undefined' && window.history) {
+      try {
+        if (window.location.hash !== '#contracts') {
+          window.history.replaceState(null, '', '#contracts');
+        }
+      } catch (e) {}
+    }
+    this.notify();
+  },
+
   applyNewExport(statsObj, opts = {}) {
     this.hasSave = true;
     this.exportData = statsObj;
