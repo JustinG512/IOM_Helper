@@ -290,6 +290,8 @@ checkRange(12, 1, 17, 4810, 1);  // Vein Income Multi Buy Max (1->18)
 checkRange(13, 1, 17, 6010, 1);  // Ultra Crit Buy Max (1->18)
 checkRange(14, 1, 17, 7214, 1);  // Golden Floor Multi Buy Max (1->18)
 checkRange(15, 1, 17, 8416, 1);  // Golden Vein Chance Buy Max (1->18)
+checkRange(18, 16, 1, 2289, 1);  // Rainbow Floor Multi Buy 1 (16->17)
+checkRange(19, 18, 1, 4087, 1);  // Super Star Supernova Buy 1 (18->19)
 checkRange(20, 1, 22, 26191, 5); // Rainbow Floor Chance Buy Max (1->23)
 checkRange(21, 1, 10, 2338, 1);  // Golden Ore Chance Buy 10
 checkRange(21, 1, 27, 217804, 1);// Golden Ore Chance Buy Max (1->28)

@@ -62,8 +62,8 @@ export const CONTRACT_UPGRADES = [
   { idx: 15, world: 2, ob: 26, name: 'Golden Vein Chance', perLvl: '+1%', baseMax: 5, baseCost: 175, img: UI.btnConstruct, tags: ['veins', 'frogs', 'balanced'], why: 'More Golden Veins also directly increases Rainbow Vein rolls.' },
   { idx: 16, world: 2, ob: 28, name: 'Super Star Spawn Rate', perLvl: '+3%', baseMax: 5, baseCost: 200, img: UI.btnStargazing, tags: ['stars', 'balanced'], why: 'Increases Super Star spawns for Super Star upgrades & quests.' },
   { idx: 17, world: 2, ob: 30, name: 'Base Game Speed', perLvl: '+1%', baseMax: 10, baseCost: 225, img: UI.gameSpeed, tags: ['stars', 'veins', 'ores', 'gold', 'obelisk', 'frogs', 'balanced'], why: 'Universal speed boost — helps counter W3/W4 speed penalties.' },
-  { idx: 18, world: 2, ob: 33, name: 'Rainbow Floor Multiplier', perLvl: '+2%', baseMax: 5, baseCost: 250, img: UI.btnContracts, tags: ['ores', 'gold', 'veins', 'balanced'], why: 'Scales the 50x Rainbow Floor ore multiplier.' },
-  { idx: 19, world: 2, ob: 35, name: 'Super Star Supernova', perLvl: '+0.15%', baseMax: 10, baseCost: 275, img: UI.btnStargazing, tags: ['stars', 'balanced'], why: 'Higher Supernova chance on Super Stars for massive star bursts.' },
+  { idx: 18, world: 2, ob: 33, name: 'Rainbow Floor Multi', perLvl: '+2%', baseMax: 10, baseCost: 265, img: UI.btnContracts, tags: ['ores', 'gold', 'veins', 'balanced'], why: 'Scales the 50x Rainbow Floor ore multiplier.' },
+  { idx: 19, world: 2, ob: 35, name: 'Super Star Supernova', perLvl: '+0.15%', baseMax: 10, baseCost: 280, img: UI.btnStargazing, tags: ['stars', 'balanced'], why: 'Higher Supernova chance on Super Stars for massive star bursts.' },
 
   // World 3 Upgrades (idx 20..25 — exact 6 W3 upgrades)
   { idx: 20, world: 3, ob: 42, name: 'Rainbow Floor Chance', perLvl: '+0.30%', baseMax: 10, baseCost: 145.45, img: UI.btnContracts, tags: ['ores', 'gold', 'veins', 'balanced'], why: 'Stacks multiplicatively with Golden Floors and gates Galactic/Prismatic floors.' },
