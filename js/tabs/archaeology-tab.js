@@ -55,22 +55,22 @@ export function renderArchTab(container, state, store) {
                 const gated = state.hasSave && (ob < 30 || (id.asc > 0 && ob < 66));
                 return `
                   <tr class="${state.hasSave && count === 0 ? 'row-locked' : ''}">
-                    <td style="white-space:nowrap;">
-                      <div style="display:flex;align-items:center;gap:8px;">
-                        <img class="pixel" src="${id.img}" style="width:22px;height:22px;object-fit:contain;" alt="${id.name}" />
-                        <strong style="color:var(--text);">${id.name}</strong>
+                    <td class="cell-nowrap">
+                      <div class="cell-row">
+                        <img class="pixel icon-22" src="${id.img}" alt="${id.name}" />
+                        <strong>${id.name}</strong>
                       </div>
                     </td>
-                    <td style="white-space:nowrap;font-size:0.74rem;color:var(--text-muted);">${id.tier} • Asc ${id.asc}</td>
-                    <td class="mono" style="white-space:nowrap;font-size:0.73rem;">${id.req}</td>
-                    <td class="mono" style="white-space:nowrap;">
+                    <td class="cell-nowrap cell-muted">${id.tier} • Asc ${id.asc}</td>
+                    <td class="mono cell-nowrap" style="font-size:0.73rem;">${id.req}</td>
+                    <td class="mono cell-nowrap">
                       ${!state.hasSave
                         ? `Base ${id.baseCap}${id.dinoScale ? ` (+${id.dinoScale}/Dino)` : ''}`
                         : (gated
                           ? `<span class="tag tag-red">${ob < 30 ? 'OB30' : 'W4/OB66'}</span>`
                           : `<span class="tag ${count >= dynCap ? 'tag-green' : (count > 0 ? 'tag-amber' : '')}">${count} / ${dynCap}</span>`)}
                     </td>
-                    <td style="font-size:0.74rem;color:var(--text-muted);">${id.bonus}</td>
+                    <td class="cell-muted">${id.bonus}</td>
                   </tr>
                 `;
               }).join('')}

@@ -48,22 +48,22 @@ export function renderStargazingTab(container, state) {
                 return `
                   <tr class="${state.hasSave && !unlocked ? 'row-locked' : ''}">
                     <td class="mono">${st.idx + 1}</td>
-                    <td style="white-space:nowrap;">
-                      <div style="display:flex;align-items:center;gap:8px;">
-                        <img class="pixel" src="${st.img}" style="width:22px;height:22px;object-fit:contain;" alt="${st.name}" />
-                        <strong style="color:var(--text);">${st.name}</strong>
+                    <td class="cell-nowrap">
+                      <div class="cell-row">
+                        <img class="pixel icon-22" src="${st.img}" alt="${st.name}" />
+                        <strong>${st.name}</strong>
                       </div>
                     </td>
-                    <td style="white-space:nowrap;font-size:0.74rem;color:var(--text-muted);">W${st.worldReq} • ${st.teleVein}</td>
+                    <td class="cell-nowrap cell-muted">W${st.worldReq} • ${st.teleVein}</td>
                     <td class="mono" style="font-size:0.73rem;">${st.floors.join(', ')}</td>
-                    <td class="mono" style="white-space:nowrap;">
+                    <td class="mono cell-nowrap">
                       ${!state.hasSave
                         ? `Max ${st.maxCap}`
                         : (unlocked
                           ? `<span class="tag ${lvl >= st.maxCap ? 'tag-steel' : 'tag-green'}">${lvl} / ${st.maxCap}</span>`
                           : `<span class="tag ${gated ? 'tag-red' : ''}">${ob < 23 ? 'OB23' : (gated ? `W${st.worldReq} Gate` : 'Locked')}</span>`)}
                     </td>
-                    <td style="font-size:0.74rem;color:var(--text-muted);">${st.perk}</td>
+                    <td class="cell-muted">${st.perk}</td>
                   </tr>
                 `;
               }).join('')}

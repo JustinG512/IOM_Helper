@@ -12,6 +12,7 @@ import { simulateNextObelisk } from '../engine/combat-sim.js';
 import { buildGateSequence, buildMonumentReadiness } from '../engine/gate-sequence.js';
 import { buildRoadmapCards } from '../engine/roadmap.js';
 import { renderMiniDroneStrip } from './drone-strip.js';
+import { TAB_REGISTRY } from './registry.js';
 
 function chkBadge(itemState) {
   if (itemState === 'done') return '<span class="chk-mark is-done">✓ Done</span>';
@@ -20,17 +21,12 @@ function chkBadge(itemState) {
 }
 
 function renderZeroImportOverview(container, store) {
-  const refMenus = [
-    { id: 'drones', name: 'Drone Setups', sub: '5 Slot Unlocks, 7 Loadouts & 11 Suits', icon: UI.btnDrones },
-    { id: 'construct', name: 'Construct', sub: 'World Monuments, 27 Statues & 21 Veins', icon: UI.btnConstruct },
-    { id: 'contracts', name: 'Contracts', sub: 'Points Optimizer & W1–W4 Contract Upgrades', icon: UI.btnContracts },
-    { id: 'pets', name: 'Pets', sub: '16 Pets, Skins, Quests & Level Caps', icon: UI.btnPets },
-    { id: 'stargazing', name: 'Stargazing', sub: '23 Constellations & 30 Black Hole Levels', icon: UI.btnStargazing },
-    { id: 'fishing', name: 'Fishing', sub: 'Docks 1–11, Fish Cards & Tributes', icon: UI.btnFishing },
-    { id: 'arch', name: 'Archaeology', sub: '37 Idols across Ascension 0, 1 & 2', icon: UI.btnArch },
-    { id: 'skills', name: 'Skill Tree', sub: '66 Skill Nodes & Obelisk Unlocks', icon: UI.btnSkills },
-    { id: 'challenges', name: 'Challenges', sub: 'OB 1–75 Timeline, Divine & W4 Quests', icon: UI.btnChallenges },
-  ];
+  const refMenus = TAB_REGISTRY.filter(t => t.refCard).map(t => ({
+    id: t.id,
+    name: t.label,
+    sub: t.sub,
+    icon: t.icon,
+  }));
 
   container.innerHTML = `
     <div class="empty-import-wrap">

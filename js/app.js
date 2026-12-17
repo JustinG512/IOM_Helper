@@ -2,37 +2,12 @@
 import { UI } from './data/ui-sprites.js';
 import { SAMPLE_SAVES } from './data/sample-saves.js';
 import { SKILLS } from './data/skills.js';
-import { store, VALID_TABS } from './state.js';
+import { store } from './state.js';
 import { getWorldsUnlocked, getDroneSlotCount } from './engine/format.js';
 import { buildRoadmapCards } from './engine/roadmap.js';
+import { TAB_REGISTRY, TAB_MAP, VALID_TABS } from './tabs/registry.js';
 
-import { renderOverviewTab } from './tabs/overview-tab.js';
-import { renderDronesTab } from './tabs/drones-tab.js';
-import { renderConstructTab } from './tabs/construct-tab.js';
-import { renderContractsTab } from './tabs/contracts-tab.js';
-import { renderPetsTab } from './tabs/pets-tab.js';
-import { renderStargazingTab } from './tabs/stargazing-tab.js';
-import { renderFishingTab } from './tabs/fishing-tab.js';
-import { renderArchTab } from './tabs/archaeology-tab.js';
-import { renderSkillsTab } from './tabs/skills-tab.js';
-import { renderChallengesTab } from './tabs/challenges-tab.js';
-import { renderEconomyStatsTab } from './tabs/economy-stats-tab.js';
-
-const TAB_RENDERERS = {
-  overview: renderOverviewTab,
-  drones: renderDronesTab,
-  construct: renderConstructTab,
-  contracts: renderContractsTab,
-  pets: renderPetsTab,
-  stargazing: renderStargazingTab,
-  fishing: renderFishingTab,
-  arch: renderArchTab,
-  skills: renderSkillsTab,
-  challenges: renderChallengesTab,
-  stats: renderEconomyStatsTab,
-};
-
-export const APP_VERSION = 'v2.5.1';
+export const APP_VERSION = 'v2.6.0';
 
 export function initApp() {
   document.getElementById('brand-logo').src = UI.logo;
@@ -121,7 +96,6 @@ export function initApp() {
     }
   });
 
-  // Global Ctrl+V paste anywhere on the page
   document.addEventListener('paste', e => {
     const active = document.activeElement;
     if (active === exportInputEl || (active && (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA'))) return;
@@ -151,7 +125,7 @@ export function initApp() {
     handleRawPaste(exportInputEl.value);
   });
 
-  function renderShell(state) {
+  function renderSidebarAndChrome(state) {
     const s = state.exportData.stats || {};
     const ob = s.obelisk_level || 0;
     const worlds = getWorldsUnlocked(s);
@@ -168,9 +142,7 @@ export function initApp() {
     if (!state.hasSave) {
       saveSummaryEl.innerHTML = `<span class="save-dot"></span><span>No save loaded</span>`;
     } else {
-      const sampleLabel = isSample
-        ? `<span class="tag tag-amber">Sample</span>`
-        : '';
+      const sampleLabel = isSample ? `<span class="tag tag-amber">Sample</span>` : '';
       saveSummaryEl.innerHTML = `
         <span class="save-dot ${isSample ? 'sample' : 'loaded'}"></span>
         <span><strong>World ${worlds}</strong> • Obelisk <strong>${ob}</strong> • Floor <strong>${s.current_floor || 1}</strong> • <strong>${drones}/5</strong> Drones</span>
@@ -198,34 +170,28 @@ export function initApp() {
       ? SKILLS.filter(k => ((s.skill_tree_nodes_array?.[k.id] || 0) < k.cap) && ob >= k.ob).length
       : null;
 
-    const tabs = [
-      { id: 'overview', label: 'Overview', icon: UI.btnObelisk, count: doNowCount },
-      { id: 'drones', label: 'Drone Setups', icon: UI.btnDrones, count: state.hasSave ? `${drones}/5` : null },
-      { id: 'construct', label: 'Construct', icon: UI.btnConstruct },
-      { id: 'contracts', label: 'Contracts', icon: UI.btnContracts },
-      { id: 'pets', label: 'Pets', icon: UI.btnPets },
-      { id: 'stargazing', label: 'Stargazing', icon: UI.btnStargazing },
-      { id: 'fishing', label: 'Fishing', icon: UI.btnFishing },
-      { id: 'arch', label: 'Archaeology', icon: UI.btnArch },
-      { id: 'skills', label: 'Skill Tree', icon: UI.btnSkills, count: buyableSkills > 0 ? buyableSkills : null },
-      { id: 'challenges', label: 'Challenges', icon: UI.btnChallenges },
-      { id: 'stats', label: 'Stats & JSON', icon: UI.btnStats },
-    ];
+    const counts = {
+      overview: doNowCount,
+      drones: state.hasSave ? `${drones}/5` : null,
+      skills: buyableSkills > 0 ? buyableSkills : null,
+    };
 
-    sidebarNavEl.innerHTML = tabs.map(t => `
+    sidebarNavEl.innerHTML = TAB_REGISTRY.map(t => `
       <button class="nav-item ${state.activeTab === t.id ? 'active' : ''}" data-tab="${t.id}" type="button">
         <img class="pixel" src="${t.icon}" alt="" />
         <span>${t.label}</span>
-        ${t.count !== undefined && t.count !== null ? `<span class="nav-count">${t.count}</span>` : ''}
+        ${counts[t.id] !== undefined && counts[t.id] !== null ? `<span class="nav-count">${counts[t.id]}</span>` : ''}
       </button>
     `).join('');
 
     sidebarNavEl.querySelectorAll('[data-tab]').forEach(btn => {
       btn.addEventListener('click', () => store.setTab(btn.getAttribute('data-tab')));
     });
+  }
 
-    // Render active view
+  function renderActiveTab(state) {
     tabHostEl.innerHTML = '';
+    const tabDef = TAB_MAP[state.activeTab] || TAB_MAP.overview;
     if (!state.hasSave && state.activeTab !== 'overview') {
       const notice = document.createElement('div');
       notice.className = 'ref-notice';
@@ -241,16 +207,21 @@ export function initApp() {
       const contentWrap = document.createElement('div');
       tabHostEl.appendChild(notice);
       tabHostEl.appendChild(contentWrap);
-      const renderer = TAB_RENDERERS[state.activeTab] || renderOverviewTab;
-      renderer(contentWrap, state, store);
+      tabDef.render(contentWrap, state, store);
     } else {
-      const renderer = TAB_RENDERERS[state.activeTab] || renderOverviewTab;
-      renderer(tabHostEl, state, store);
+      tabDef.render(tabHostEl, state, store);
     }
   }
 
-  store.subscribe(renderShell);
-  renderShell(store);
+  function render(state, scope = 'all') {
+    if (scope === 'all') {
+      renderSidebarAndChrome(state);
+    }
+    renderActiveTab(state);
+  }
+
+  store.subscribe(render);
+  render(store, 'all');
 }
 
 if (typeof document !== 'undefined') {

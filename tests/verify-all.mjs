@@ -3,38 +3,20 @@ import assert from 'node:assert';
 import fs from 'node:fs';
 
 import { EMPTY_EXPORT, SAMPLE_SAVES } from '../js/data/sample-saves.js';
-import { store, VALID_TABS } from '../js/state.js';
+import { store } from '../js/state.js';
 import { getDroneSlotCount, getWorldsUnlocked } from '../js/engine/format.js';
 import { simulateNextObelisk } from '../js/engine/combat-sim.js';
 import { solveDroneLoadouts } from '../js/engine/drone-solver.js';
 import { solveContractBuild, getContractRangeCost, getContractCostReduction, getEffectiveContractCap } from '../js/engine/contract-solver.js';
 import { buildRoadmapCards } from '../js/engine/roadmap.js';
+import { TAB_MAP, VALID_TABS } from '../js/tabs/registry.js';
 
-import { renderOverviewTab } from '../js/tabs/overview-tab.js';
-import { renderDronesTab } from '../js/tabs/drones-tab.js';
-import { renderConstructTab } from '../js/tabs/construct-tab.js';
-import { renderContractsTab } from '../js/tabs/contracts-tab.js';
-import { renderPetsTab } from '../js/tabs/pets-tab.js';
-import { renderStargazingTab } from '../js/tabs/stargazing-tab.js';
-import { renderFishingTab } from '../js/tabs/fishing-tab.js';
-import { renderArchTab } from '../js/tabs/archaeology-tab.js';
-import { renderSkillsTab } from '../js/tabs/skills-tab.js';
-import { renderChallengesTab } from '../js/tabs/challenges-tab.js';
-import { renderEconomyStatsTab } from '../js/tabs/economy-stats-tab.js';
-
-const RENDERERS = {
-  overview: renderOverviewTab,
-  drones: renderDronesTab,
-  construct: renderConstructTab,
-  contracts: renderContractsTab,
-  pets: renderPetsTab,
-  stargazing: renderStargazingTab,
-  fishing: renderFishingTab,
-  arch: renderArchTab,
-  skills: renderSkillsTab,
-  challenges: renderChallengesTab,
-  stats: renderEconomyStatsTab,
-};
+const RENDERERS = Object.fromEntries(VALID_TABS.map(id => [id, TAB_MAP[id].render]));
+const renderOverviewTab = RENDERERS.overview;
+const renderDronesTab = RENDERERS.drones;
+const renderFishingTab = RENDERERS.fishing;
+const renderChallengesTab = RENDERERS.challenges;
+const renderContractsTab = RENDERERS.contracts;
 
 function makeMockContainer() {
   return {

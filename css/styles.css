@@ -823,6 +823,22 @@ table.data-table th {
 table.data-table tr:last-child td { border-bottom: none; }
 table.data-table tr:hover td { background: var(--bg-row); }
 table.data-table tr.row-locked td { opacity: 0.64; }
+table.data-table tr.group-row { background: #191716; }
+table.data-table td.group-cell {
+  font-size: 0.71rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--amber);
+  padding: 6px 11px;
+}
+
+.cell-nowrap { white-space: nowrap; }
+.cell-row { display: flex; align-items: center; gap: 8px; }
+.cell-muted { font-size: 0.74rem; color: var(--text-muted); }
+.icon-20 { width: 20px; height: 20px; object-fit: contain; }
+.icon-22 { width: 22px; height: 22px; object-fit: contain; }
+.icon-24 { width: 24px; height: 24px; object-fit: contain; }
 
 .tag {
   display: inline-flex;
@@ -857,21 +873,6 @@ table.data-table tr.row-locked td { opacity: 0.64; }
 .gate-info { flex: 1; min-width: 0; }
 .gate-name { font-size: 0.78rem; font-weight: 600; color: var(--text); display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .gate-prog { font-family: 'IBM Plex Mono', monospace; font-size: 0.7rem; color: var(--text-muted); margin-top: 2px; }
-
-.statues-3x3 { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 8px; }
-.statue-card {
-  background: var(--bg-row);
-  border: 1px solid var(--border);
-  border-radius: 2px;
-  padding: 9px 10px;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-.statue-card.tier-0, .statue-card.world-gated { opacity: 0.65; }
-.statue-sprite { width: 36px; height: 36px; object-fit: contain; flex-shrink: 0; }
-.statue-name { font-weight: 700; font-size: 0.81rem; color: var(--text); }
-.statue-perk { font-size: 0.72rem; color: var(--text-muted); margin-top: 2px; }
 
 .veins-strip { display: grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: 7px; }
 .vein-chip {

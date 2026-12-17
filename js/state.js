@@ -1,9 +1,10 @@
-// Central Reactive State Store — Initializes with 0 Save Imported unless user saved their own export
+// Central Reactive State Store — 0-Import Default, Persisted User Prefs & Scoped Change Events
 import { EMPTY_EXPORT, SAMPLE_SAVES } from './data/sample-saves.js';
 import { extractJsonPayload } from './engine/format.js';
 import { detectActiveBuffsFromExport } from './engine/combat-sim.js';
 
 const STORAGE_KEY = 'iom_helper_user_save_v1';
+const PREFS_KEY = 'iom_helper_prefs_v1';
 
 export const VALID_TABS = [
   'overview',
@@ -19,19 +20,43 @@ export const VALID_TABS = [
   'stats',
 ];
 
-function createDefaultFilters(stats, hasSave = false) {
+function loadSavedPrefs() {
+  try {
+    if (typeof localStorage !== 'undefined') {
+      const raw = localStorage.getItem(PREFS_KEY);
+      const parsed = raw ? JSON.parse(raw) : null;
+      if (parsed && typeof parsed === 'object') return parsed;
+    }
+  } catch (e) {}
+  return {};
+}
+
+function savePrefs(storeObj) {
+  try {
+    if (typeof localStorage !== 'undefined') {
+      localStorage.setItem(PREFS_KEY, JSON.stringify({
+        playMode: storeObj.playMode,
+        contractGoal: storeObj.contractGoal,
+        contractWorldFilter: storeObj.contractWorldFilter,
+        contractPoints: storeObj.contractPoints,
+      }));
+    }
+  } catch (e) {}
+}
+
+function createDefaultFilters(stats, hasSave = false, savedPrefs = {}) {
   return {
     activeBuffs: detectActiveBuffsFromExport(stats || {}),
     oracleFilter: 'actionable',
     loadoutFilter: hasSave ? 'priority' : 'all',
-    playMode: 'online',
+    playMode: savedPrefs.playMode === 'offline' ? 'offline' : 'online',
     statueFilter: 'all',
     idolFilter: 'all',
     skillFilter: hasSave ? 'actionable' : 'all',
     chalFilter: 'divine',
-    contractGoal: 'balanced',
-    contractWorldFilter: 'all',
-    contractPoints: null,
+    contractGoal: savedPrefs.contractGoal || 'balanced',
+    contractWorldFilter: savedPrefs.contractWorldFilter || 'all',
+    contractPoints: typeof savedPrefs.contractPoints === 'number' ? savedPrefs.contractPoints : null,
     statQuery: '',
     pendingLoadoutId: null,
   };
@@ -46,13 +71,12 @@ function loadSavedUserExport() {
         return { hasSave: true, exportData: parsed, activePresetKey: 'user' };
       }
     }
-  } catch (e) {
-    // Ignore storage read issues
-  }
+  } catch (e) {}
   return { hasSave: false, exportData: EMPTY_EXPORT, activePresetKey: null };
 }
 
 const initial = loadSavedUserExport();
+const initialPrefs = loadSavedPrefs();
 
 export const store = {
   activeTab: 'overview',
@@ -61,7 +85,7 @@ export const store = {
   activePresetKey: initial.activePresetKey,
   statusMsg: initial.hasSave ? 'Save loaded from browser storage.' : '',
   statusColor: 'var(--green)',
-  ...createDefaultFilters(initial.exportData.stats, initial.hasSave),
+  ...createDefaultFilters(initial.exportData.stats, initial.hasSave, initialPrefs),
   _subscribers: new Set(),
 
   subscribe(fn) {
@@ -69,8 +93,9 @@ export const store = {
     return () => this._subscribers.delete(fn);
   },
 
-  notify() {
-    for (const fn of this._subscribers) fn(this);
+  // scope: 'all' (save/tab changed -> rebuild sidebar + tab) | 'tab' (filter changed -> rebuild active tab only)
+  notify(scope = 'all') {
+    for (const fn of this._subscribers) fn(this, scope);
   },
 
   setTab(tabId, updateHash = true) {
@@ -83,12 +108,15 @@ export const store = {
         }
       } catch (e) {}
     }
-    this.notify();
+    this.notify('all');
   },
 
   updateFilter(patch) {
     Object.assign(this, patch);
-    this.notify();
+    if ('playMode' in patch || 'contractGoal' in patch || 'contractWorldFilter' in patch || 'contractPoints' in patch) {
+      savePrefs(this);
+    }
+    this.notify('tab');
   },
 
   toggleBuff(buffKey) {
@@ -96,7 +124,7 @@ export const store = {
       ...this.activeBuffs,
       [buffKey]: !this.activeBuffs[buffKey],
     };
-    this.notify();
+    this.notify('tab');
   },
 
   clearSave() {
@@ -104,49 +132,41 @@ export const store = {
     this.exportData = EMPTY_EXPORT;
     this.activePresetKey = null;
     this.statusMsg = '';
-    Object.assign(this, createDefaultFilters(EMPTY_EXPORT.stats, false));
+    Object.assign(this, createDefaultFilters(EMPTY_EXPORT.stats, false, {}));
     if (typeof localStorage !== 'undefined') {
-      try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+      try {
+        localStorage.removeItem(STORAGE_KEY);
+        localStorage.removeItem(PREFS_KEY);
+      } catch (e) {}
     }
-    this.notify();
+    this.notify('all');
   },
 
   jumpToLoadout(loadoutId) {
     this.pendingLoadoutId = loadoutId || null;
-    this.activeTab = 'drones';
-    if (typeof window !== 'undefined' && window.history) {
-      try {
-        if (window.location.hash !== '#drones') {
-          window.history.replaceState(null, '', '#drones');
-        }
-      } catch (e) {}
-    }
-    this.notify();
+    this.setTab('drones');
   },
 
   jumpToContracts(goalKey) {
-    if (goalKey) this.contractGoal = goalKey;
-    this.activeTab = 'contracts';
-    if (typeof window !== 'undefined' && window.history) {
-      try {
-        if (window.location.hash !== '#contracts') {
-          window.history.replaceState(null, '', '#contracts');
-        }
-      } catch (e) {}
+    if (goalKey) {
+      this.contractGoal = goalKey;
+      savePrefs(this);
     }
-    this.notify();
+    this.setTab('contracts');
   },
 
   applyNewExport(statsObj, opts = {}) {
     this.hasSave = true;
     this.exportData = statsObj;
     this.activePresetKey = opts.presetKey || 'user';
-    Object.assign(this, createDefaultFilters(statsObj.stats || {}, true));
+    // Reset all filters cleanly on new paste/preset
+    Object.assign(this, createDefaultFilters(statsObj.stats || {}, true, {}));
 
     if (typeof localStorage !== 'undefined') {
       try {
         if (opts.persist) {
           localStorage.setItem(STORAGE_KEY, JSON.stringify(statsObj));
+          savePrefs(this);
         } else if (opts.clearSaved) {
           localStorage.removeItem(STORAGE_KEY);
         }
@@ -155,7 +175,7 @@ export const store = {
 
     this.statusMsg = opts.statusMsg || `Loaded Obelisk ${statsObj.stats.obelisk_level} (${statsObj.version || 'Export'}).`;
     this.statusColor = opts.statusColor || 'var(--green)';
-    this.notify();
+    this.notify('all');
   },
 
   loadPreset(presetKey) {

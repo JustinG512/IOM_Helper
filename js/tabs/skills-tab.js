@@ -69,16 +69,16 @@ export function renderSkillsTab(container, state, store) {
                   const canUnlockNow = state.hasSave && !isMax && ob >= k.ob;
                   return `
                     <tr class="${state.hasSave && !isMax && !canUnlockNow ? 'row-locked' : ''}">
-                      <td style="white-space:nowrap;">
-                        <div style="display:flex;align-items:center;gap:8px;">
-                          <img class="pixel" src="${k.img}" style="width:22px;height:22px;object-fit:contain;" alt="${k.name}" />
-                          <strong style="color:var(--text);">${k.name}</strong>
+                      <td class="cell-nowrap">
+                        <div class="cell-row">
+                          <img class="pixel icon-22" src="${k.img}" alt="${k.name}" />
+                          <strong>${k.name}</strong>
                         </div>
                       </td>
                       <td class="mono">R${k.row}</td>
-                      <td class="mono" style="white-space:nowrap;">W${k.worldReq} • OB${k.ob}</td>
-                      <td class="mono" style="white-space:nowrap;">${fmt(k.cost, 0)} SP</td>
-                      <td class="mono" style="white-space:nowrap;">
+                      <td class="mono cell-nowrap">W${k.worldReq} • OB${k.ob}</td>
+                      <td class="mono cell-nowrap">${fmt(k.cost, 0)} SP</td>
+                      <td class="mono cell-nowrap">
                         ${!state.hasSave
                           ? `Cap ${k.cap}`
                           : (isMax
@@ -87,7 +87,7 @@ export function renderSkillsTab(container, state, store) {
                               ? `<span class="tag tag-amber">${lvl}/${k.cap} (Buy)</span>`
                               : `<span class="tag tag-red">OB${k.ob} Gate</span>`))}
                       </td>
-                      <td style="font-size:0.74rem;color:var(--text-muted);">${k.desc}</td>
+                      <td class="cell-muted">${k.desc}</td>
                     </tr>
                   `;
                 }).join('')}

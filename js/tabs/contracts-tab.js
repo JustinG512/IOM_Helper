@@ -109,10 +109,8 @@ export function renderContractsTab(container, state, store) {
                 const group = model.items.filter(it => it.world === w);
                 if (!group.length) return '';
                 return `
-                  <tr style="background:#191716;">
-                    <td colspan="6" style="font-size:0.71rem;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;color:var(--amber);padding:6px 11px;">
-                      World ${w} Upgrades
-                    </td>
+                  <tr class="group-row">
+                    <td colspan="6" class="group-cell">World ${w} Upgrades</td>
                   </tr>
                   ${group.map(it => {
                     const locked = state.hasSave && !it.unlocked;
@@ -133,34 +131,34 @@ export function renderContractsTab(container, state, store) {
                         vsCapHtml = `<span class="mono" style="font-size:0.72rem;color:var(--amber);">${it.loss.missingLabel}${relStr}</span>`;
                       }
                     } else {
-                      vsCapHtml = `<span style="font-size:0.72rem;color:var(--text-muted);">${it.why}</span>`;
+                      vsCapHtml = `<span class="cell-muted">${it.why}</span>`;
                     }
 
                     return `
                       <tr class="${locked || isZero ? 'row-locked' : ''}" title="${it.why}">
-                        <td style="white-space:nowrap;">
-                          <div style="display:flex;align-items:center;gap:8px;">
-                            <img class="pixel" src="${it.img}" style="width:20px;height:20px;object-fit:contain;" alt="" />
-                            <strong style="color:var(--text);">${it.name}</strong>
+                        <td class="cell-nowrap">
+                          <div class="cell-row">
+                            <img class="pixel icon-20" src="${it.img}" alt="" />
+                            <strong>${it.name}</strong>
                             <span class="mono" style="font-size:0.7rem;color:var(--steel);">${it.perLvl}</span>
                           </div>
                         </td>
-                        <td class="mono" style="white-space:nowrap;">
+                        <td class="mono cell-nowrap">
                           ${!state.hasSave
                             ? `Base ${it.baseMax}`
                             : (locked
                               ? `<span class="tag tag-red">OB${it.ob}</span>`
                               : `<span class="tag ${saveMaxed ? 'tag-green' : ''}">${it.curLvl}/${it.effCap}</span>`)}
                         </td>
-                        <td class="mono" style="white-space:nowrap;font-size:0.72rem;color:var(--text-muted);">
+                        <td class="mono cell-nowrap cell-muted">
                           ${saveMaxed ? 'Max' : `${fmt(it.buy1Cost, 0)} / ${it.buy10Count > 0 ? fmt(it.buy10Cost, 0) : '—'}`}
                         </td>
-                        <td class="mono" style="white-space:nowrap;">
+                        <td class="mono cell-nowrap">
                           ${model.budget <= 0 || locked
                             ? '—'
                             : `<span class="tag ${isTargetMax ? 'tag-green' : (isZero ? '' : 'tag-amber')}">${isZero ? `0/${it.effCap} (Skip)` : `${it.recLvl}/${it.effCap}${isTargetMax ? ' Max' : ''}`}</span>`}
                         </td>
-                        <td class="mono" style="white-space:nowrap;">
+                        <td class="mono cell-nowrap">
                           ${model.budget > 0 && !locked && it.recCost > 0 ? fmt(it.recCost, 0) : '—'}
                         </td>
                         <td>${vsCapHtml}</td>

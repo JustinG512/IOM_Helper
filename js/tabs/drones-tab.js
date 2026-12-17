@@ -232,18 +232,18 @@ export function renderDronesTab(container, state, store) {
                 const lockedRow = state.hasSave && !isOwned;
                 return `
                   <tr class="${lockedRow ? 'row-locked' : ''}">
-                    <td style="white-space:nowrap;">
-                      <div style="display:flex;align-items:center;gap:8px;">
-                        <img class="pixel" src="${d.img}" style="width:24px;height:24px;object-fit:contain;" alt="${d.name}" />
-                        <strong style="color:var(--text);">${d.name}</strong>
+                    <td class="cell-nowrap">
+                      <div class="cell-row">
+                        <img class="pixel icon-24" src="${d.img}" alt="${d.name}" />
+                        <strong>${d.name}</strong>
                         ${eq ? `<span class="tag tag-green">${fueled ? 'Fueled' : 'Equipped'}</span>` : ''}
                       </div>
                     </td>
-                    <td style="color:var(--steel);white-space:nowrap;">${d.role}</td>
-                    <td class="mono" style="white-space:nowrap;">W${d.worldReq} • OB${d.ob}</td>
+                    <td class="cell-nowrap" style="color:var(--steel);">${d.role}</td>
+                    <td class="mono cell-nowrap">W${d.worldReq} • OB${d.ob}</td>
                     <td class="mono">${state.hasSave ? `${suitLvl} / 15` : 'Max 15'}</td>
                     <td class="mono">${state.hasSave ? `${grade} / ${d.maxGrade}` : `Max ${d.maxGrade}`}</td>
-                    <td style="color:var(--text-muted);font-size:0.74rem;">${d.buff}</td>
+                    <td class="cell-muted">${d.buff}</td>
                   </tr>
                 `;
               }).join('')}
