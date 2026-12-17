@@ -222,6 +222,9 @@ export function solveContractBuild(s, budgetPoints, goalKey = 'balanced') {
     }
   };
 
+  // Phase 1.5: Always max Bomb Recharge Rate (idx 3) and Base Game Speed (idx 17) first in every build
+  allocatePass(it => it.idx === 3 || it.idx === 17);
+
   if (goalKey !== 'balanced') {
     // Phase 2: Cap all in-goal upgrades first before spending leftover points elsewhere
     allocatePass(it => it.tags.includes(goalKey));

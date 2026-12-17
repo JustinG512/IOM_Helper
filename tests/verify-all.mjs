@@ -314,6 +314,11 @@ const oresModel = solveContractBuild(store.exportData.stats, 608000, 'ores');
 assert.strictEqual(oresModel.items.find(x => x.idx === 22).recLvl, 23, 'Ores build on 608k must cap Rainbow Floor Chance (23/23)');
 assert.strictEqual(oresModel.items.find(x => x.idx === 26).recLvl, 28, 'Ores build on 608k must cap Golden Ore Chance (28/28)');
 
+// Verify Balanced build maxes Bomb Recharge Rate (idx 3) & Base Game Speed (idx 17) even on tighter 120k budget
+const tightBalanced = solveContractBuild(store.exportData.stats, 120000, 'balanced');
+assert.strictEqual(tightBalanced.items.find(x => x.idx === 3).recLvl, 18, 'Balanced build must max Bomb Recharge Rate');
+assert.strictEqual(tightBalanced.items.find(x => x.idx === 17).recLvl, 23, 'Balanced build must max Base Game Speed');
+
 // Verify Balanced build shows % loss vs 100% cap on unfilled stats
 store.updateFilter({ contractPoints: 677000, contractGoal: 'balanced' });
 const balHost = makeMockContainer();
