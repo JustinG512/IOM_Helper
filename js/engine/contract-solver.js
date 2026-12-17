@@ -127,7 +127,12 @@ export function computeContractStatLoss(item, s) {
     };
   }
   if (!spec) {
-    return { missingLabel: `-${missing} lvls`, relLossPct: null };
+    const pctOfCap = item.effCap > 0 ? (missing / item.effCap) * 100 : null;
+    return {
+      missingLabel: `-${missing} ${missing === 1 ? 'lvl' : 'lvls'}`,
+      relLossPct: pctOfCap,
+      relSuffix: 'of cap',
+    };
   }
 
   const missingAmt = missing * spec.step;
@@ -226,6 +231,7 @@ export function solveContractBuild(s, budgetPoints, goalKey = 'balanced') {
   allocatePass(() => true);
 
   for (const it of items) {
+    it.delta = it.unlocked ? (it.recLvl - it.curLvl) : 0;
     it.loss = it.unlocked ? computeContractStatLoss(it, s) : null;
   }
 

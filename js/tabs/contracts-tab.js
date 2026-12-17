@@ -24,6 +24,11 @@ export function renderContractsTab(container, state, store) {
   const worldFilter = state.contractWorldFilter || 'all';
   const worldsToShow = worldFilter === 'all' ? [1, 2, 3, 4] : [Number(worldFilter)];
   const activeGoal = CONTRACT_GOALS.find(g => g.key === (state.contractGoal || 'balanced'));
+  const changedItems = state.hasSave && model.budget > 0
+    ? model.items.filter(it => it.unlocked && it.delta !== 0)
+    : [];
+  const upCount = changedItems.filter(it => it.delta > 0).length;
+  const downCount = changedItems.filter(it => it.delta < 0).length;
 
   container.innerHTML = `
     <div class="tab-view">
@@ -79,6 +84,13 @@ export function renderContractsTab(container, state, store) {
                   <span style="color:var(--text-dim);">(${fmt(model.remaining, 0)} left)</span>
                 </span>
               ` : ''}
+              ${state.hasSave && model.budget > 0 ? `
+                <span class="mono" style="white-space:nowrap;font-size:0.72rem;color:var(--text-muted);">
+                  vs Save: ${changedItems.length === 0
+                    ? `<strong style="color:var(--green);">Exact Match</strong>`
+                    : `${upCount > 0 ? `<strong style="color:var(--green);">+${upCount} raise</strong>` : ''}${upCount > 0 && downCount > 0 ? ' • ' : ''}${downCount > 0 ? `<strong style="color:var(--red);">${downCount} lower</strong>` : ''}`}
+                </span>
+              ` : ''}
               <div class="seg-tabs" id="contract-world-tabs">
                 ${[
                   { key: 'all', label: 'All' },
@@ -100,8 +112,9 @@ export function renderContractsTab(container, state, store) {
                 <th>Save</th>
                 <th>Next / 10x</th>
                 <th>Target</th>
+                <th title="Levels to add (+) or lower (-) compared to your current Save">Change</th>
                 <th>Points</th>
-                <th>vs 100% Cap</th>
+                <th title="How much of this upgrade's 100% Max Cap is left unbought by Target">Missing vs Cap</th>
               </tr>
             </thead>
             <tbody>
@@ -110,7 +123,7 @@ export function renderContractsTab(container, state, store) {
                 if (!group.length) return '';
                 return `
                   <tr class="group-row">
-                    <td colspan="6" class="group-cell">World ${w} Upgrades</td>
+                    <td colspan="7" class="group-cell">World ${w} Upgrades</td>
                   </tr>
                   ${group.map(it => {
                     const locked = state.hasSave && !it.unlocked;
@@ -118,15 +131,27 @@ export function renderContractsTab(container, state, store) {
                     const isZero = model.budget > 0 && it.unlocked && it.recLvl === 0;
                     const isTargetMax = model.budget > 0 && it.unlocked && it.recLvl >= it.effCap;
 
+                    let changeHtml = '<span style="color:var(--text-dim);">—</span>';
+                    if (state.hasSave && model.budget > 0 && !locked) {
+                      if (it.delta > 0) {
+                        changeHtml = `<span class="tag tag-green">+${it.delta}</span>`;
+                      } else if (it.delta < 0) {
+                        changeHtml = `<span class="tag tag-red">${it.delta}</span>`;
+                      } else {
+                        changeHtml = `<span style="color:var(--text-dim);">=</span>`;
+                      }
+                    }
+
                     let vsCapHtml = '<span style="color:var(--text-dim);">—</span>';
                     if (locked) {
                       vsCapHtml = `<span style="color:var(--text-dim);">Unlocks W${it.world} OB${it.ob}</span>`;
                     } else if (model.budget > 0) {
                       if (isTargetMax) {
-                        vsCapHtml = '<span style="color:var(--green);font-size:0.72rem;">✓ 100%</span>';
+                        vsCapHtml = '<span style="color:var(--green);font-size:0.72rem;">✓ Maxed</span>';
                       } else if (it.loss) {
+                        const suf = it.loss.relSuffix || 'total';
                         const relStr = it.loss.relLossPct !== null
-                          ? ` <span style="color:var(--text-muted);">(${it.loss.relLossPct < 0.1 ? '<0.1' : it.loss.relLossPct.toFixed(1)}% total)</span>`
+                          ? ` <span style="color:var(--text-muted);">(${it.loss.relLossPct < 0.1 ? '<0.1' : it.loss.relLossPct.toFixed(1)}% ${suf})</span>`
                           : '';
                         vsCapHtml = `<span class="mono" style="font-size:0.72rem;color:var(--amber);">${it.loss.missingLabel}${relStr}</span>`;
                       }
@@ -158,6 +183,7 @@ export function renderContractsTab(container, state, store) {
                             ? '—'
                             : `<span class="tag ${isTargetMax ? 'tag-green' : (isZero ? '' : 'tag-amber')}">${isZero ? `0/${it.effCap} (Skip)` : `${it.recLvl}/${it.effCap}${isTargetMax ? ' Max' : ''}`}</span>`}
                         </td>
+                        <td class="mono cell-nowrap">${changeHtml}</td>
                         <td class="mono cell-nowrap">
                           ${model.budget > 0 && !locked && it.recCost > 0 ? fmt(it.recCost, 0) : '—'}
                         </td>

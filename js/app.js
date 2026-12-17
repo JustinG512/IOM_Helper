@@ -7,7 +7,7 @@ import { getWorldsUnlocked, getDroneSlotCount } from './engine/format.js';
 import { buildRoadmapCards } from './engine/roadmap.js';
 import { TAB_REGISTRY, TAB_MAP, VALID_TABS } from './tabs/registry.js';
 
-export const APP_VERSION = 'v2.7.0';
+export const APP_VERSION = 'v2.7.1';
 
 export function initApp() {
   document.getElementById('brand-logo').src = UI.logo;
