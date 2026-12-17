@@ -2,14 +2,18 @@
 import { EMPTY_EXPORT, SAMPLE_SAVES } from './data/sample-saves.js';
 import { extractJsonPayload } from './engine/format.js';
 import { detectActiveBuffsFromExport } from './engine/combat-sim.js';
+import { buildSaveSnapshot } from './engine/history-gems.js';
 
 const STORAGE_KEY = 'iom_helper_user_save_v1';
 const PREFS_KEY = 'iom_helper_prefs_v1';
+const HISTORY_KEY = 'iom_helper_history_v1';
+const CHECKS_KEY = 'iom_helper_checks_v1';
 
 export const VALID_TABS = [
   'overview',
   'drones',
   'construct',
+  'workshop',
   'contracts',
   'pets',
   'stargazing',
@@ -17,31 +21,37 @@ export const VALID_TABS = [
   'arch',
   'skills',
   'challenges',
+  'checklists',
   'stats',
 ];
 
-function loadSavedPrefs() {
+function loadJsonKey(key, fallback) {
   try {
     if (typeof localStorage !== 'undefined') {
-      const raw = localStorage.getItem(PREFS_KEY);
+      const raw = localStorage.getItem(key);
       const parsed = raw ? JSON.parse(raw) : null;
-      if (parsed && typeof parsed === 'object') return parsed;
+      if (parsed !== null && parsed !== undefined) return parsed;
     }
   } catch (e) {}
-  return {};
+  return fallback;
+}
+
+function saveJsonKey(key, val) {
+  try {
+    if (typeof localStorage !== 'undefined') {
+      localStorage.setItem(key, JSON.stringify(val));
+    }
+  } catch (e) {}
 }
 
 function savePrefs(storeObj) {
-  try {
-    if (typeof localStorage !== 'undefined') {
-      localStorage.setItem(PREFS_KEY, JSON.stringify({
-        playMode: storeObj.playMode,
-        contractGoal: storeObj.contractGoal,
-        contractWorldFilter: storeObj.contractWorldFilter,
-        contractPoints: storeObj.contractPoints,
-      }));
-    }
-  } catch (e) {}
+  saveJsonKey(PREFS_KEY, {
+    playMode: storeObj.playMode,
+    contractGoal: storeObj.contractGoal,
+    contractWorldFilter: storeObj.contractWorldFilter,
+    contractPoints: storeObj.contractPoints,
+    checklistTab: storeObj.checklistTab,
+  });
 }
 
 function createDefaultFilters(stats, hasSave = false, savedPrefs = {}) {
@@ -51,38 +61,39 @@ function createDefaultFilters(stats, hasSave = false, savedPrefs = {}) {
     loadoutFilter: hasSave ? 'priority' : 'all',
     playMode: savedPrefs.playMode === 'offline' ? 'offline' : 'online',
     statueFilter: 'all',
+    workshopFilter: 'all',
     idolFilter: 'all',
     skillFilter: hasSave ? 'actionable' : 'all',
     chalFilter: 'divine',
     contractGoal: savedPrefs.contractGoal || 'balanced',
     contractWorldFilter: savedPrefs.contractWorldFilter || 'all',
     contractPoints: typeof savedPrefs.contractPoints === 'number' ? savedPrefs.contractPoints : null,
+    checklistTab: savedPrefs.checklistTab || 'w4',
     statQuery: '',
     pendingLoadoutId: null,
   };
 }
 
 function loadSavedUserExport() {
-  try {
-    if (typeof localStorage !== 'undefined') {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      const parsed = saved ? JSON.parse(saved) : null;
-      if (parsed && parsed.stats && typeof parsed.stats.obelisk_level === 'number') {
-        return { hasSave: true, exportData: parsed, activePresetKey: 'user' };
-      }
-    }
-  } catch (e) {}
+  const parsed = loadJsonKey(STORAGE_KEY, null);
+  if (parsed && parsed.stats && typeof parsed.stats.obelisk_level === 'number') {
+    return { hasSave: true, exportData: parsed, activePresetKey: 'user' };
+  }
   return { hasSave: false, exportData: EMPTY_EXPORT, activePresetKey: null };
 }
 
 const initial = loadSavedUserExport();
-const initialPrefs = loadSavedPrefs();
+const initialPrefs = loadJsonKey(PREFS_KEY, {});
+const initialHistory = Array.isArray(loadJsonKey(HISTORY_KEY, [])) ? loadJsonKey(HISTORY_KEY, []) : [];
+const initialChecks = loadJsonKey(CHECKS_KEY, {});
 
 export const store = {
   activeTab: 'overview',
   hasSave: initial.hasSave,
   exportData: initial.exportData,
   activePresetKey: initial.activePresetKey,
+  history: initialHistory,
+  manualChecks: initialChecks && typeof initialChecks === 'object' ? initialChecks : {},
   statusMsg: initial.hasSave ? 'Save loaded from browser storage.' : '',
   statusColor: 'var(--green)',
   ...createDefaultFilters(initial.exportData.stats, initial.hasSave, initialPrefs),
@@ -113,9 +124,24 @@ export const store = {
 
   updateFilter(patch) {
     Object.assign(this, patch);
-    if ('playMode' in patch || 'contractGoal' in patch || 'contractWorldFilter' in patch || 'contractPoints' in patch) {
+    if ('playMode' in patch || 'contractGoal' in patch || 'contractWorldFilter' in patch || 'contractPoints' in patch || 'checklistTab' in patch) {
       savePrefs(this);
     }
+    this.notify('tab');
+  },
+
+  toggleManualCheck(checkId) {
+    this.manualChecks = {
+      ...this.manualChecks,
+      [checkId]: !this.manualChecks[checkId],
+    };
+    saveJsonKey(CHECKS_KEY, this.manualChecks);
+    this.notify('tab');
+  },
+
+  clearHistory() {
+    this.history = [];
+    saveJsonKey(HISTORY_KEY, []);
     this.notify('tab');
   },
 
@@ -161,6 +187,16 @@ export const store = {
     this.activePresetKey = opts.presetKey || 'user';
     // Reset all filters cleanly on new paste/preset
     Object.assign(this, createDefaultFilters(statsObj.stats || {}, true, {}));
+
+    if (opts.persist) {
+      const snap = buildSaveSnapshot(statsObj);
+      const latest = this.history[0];
+      const isDup = latest && latest.exportTime === snap.exportTime && latest.ob === snap.ob && latest.relics === snap.relics;
+      if (!isDup) {
+        this.history = [snap, ...this.history].slice(0, 10);
+        saveJsonKey(HISTORY_KEY, this.history);
+      }
+    }
 
     if (typeof localStorage !== 'undefined') {
       try {

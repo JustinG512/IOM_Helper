@@ -67,6 +67,14 @@ export function formatExportTimestamp(excelTime) {
   });
 }
 
+export function escHtml(str) {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
 export function extractJsonPayload(raw) {
   const trimmed = (raw || '').trim();
   if (!trimmed) throw new Error('Empty input — paste your ExportStats JSON.');

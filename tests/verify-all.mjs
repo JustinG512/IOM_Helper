@@ -8,6 +8,7 @@ import { getDroneSlotCount, getWorldsUnlocked } from '../js/engine/format.js';
 import { simulateNextObelisk } from '../js/engine/combat-sim.js';
 import { solveDroneLoadouts } from '../js/engine/drone-solver.js';
 import { solveContractBuild, getContractRangeCost, getContractCostReduction, getEffectiveContractCap } from '../js/engine/contract-solver.js';
+import { computeGemEconomy, buildSaveSnapshot, computeProgressDiff } from '../js/engine/history-gems.js';
 import { buildRoadmapCards } from '../js/engine/roadmap.js';
 import { TAB_MAP, VALID_TABS } from '../js/tabs/registry.js';
 
@@ -318,4 +319,29 @@ renderContractsTab(balHost, store, store);
 assertCleanHtml(balHost.innerHTML, 'w4_677k_balanced::contracts');
 assert(balHost.innerHTML.includes('% total)'), 'Balanced build must show % total stat loss on unfilled upgrades');
 
-console.log(`ALL VERIFICATIONS PASSED! (${totalRenders} full tab renders across 0-import + Worlds 1–4 [0..5 drones], Contracts 633k optimizer, Wiki math & paste/clear verified)`);
+// 7. Verify v2.7.0 Features: Workshop Tab, World 4 & Checklists (3 sub-views), Gem Economy & Save History Diff
+const wsHost = makeMockContainer();
+RENDERERS.workshop(wsHost, store, store);
+assertCleanHtml(wsHost.innerHTML, 'w4::workshop');
+assert(wsHost.innerHTML.includes('Starfruit All Star Multi'), 'Workshop tab must render World 4 upgrades');
+
+for (const sub of ['w4', 'w3', 'w4prep']) {
+  store.updateFilter({ checklistTab: sub });
+  const clHost = makeMockContainer();
+  RENDERERS.checklists(clHost, store, store);
+  assertCleanHtml(clHost.innerHTML, `w4::checklists_${sub}`);
+  totalRenders++;
+}
+store.toggleManualCheck('w3_gen30');
+assert.strictEqual(store.manualChecks.w3_gen30, true, 'toggleManualCheck must toggle manual checklist item');
+
+const gemEcon = computeGemEconomy(store.exportData.stats);
+assert(gemEcon.totalGemsHr > 0, 'Gem economy must compute positive Gems/hr');
+assert(gemEcon.sinks.length >= 1, 'Gem economy must rank remaining Gem sinks');
+
+const snapPrev = buildSaveSnapshot({ time: 100, stats: { ...store.exportData.stats, pickaxe_damage: 1e30, lootfrogs_caught: 3500 } });
+const snapCurr = buildSaveSnapshot({ time: 100.5, stats: { ...store.exportData.stats, pickaxe_damage: 2e30, lootfrogs_caught: 3650 } });
+const diff = computeProgressDiff(snapCurr, snapPrev);
+assert(diff && Math.abs(diff.elapsedHrs - 12) < 0.01 && diff.dFrogs === 150 && Math.abs(diff.pickaxePct - 100) < 0.01, 'Save history diff must compute elapsed hours and stat deltas');
+
+console.log(`ALL VERIFICATIONS PASSED! (${totalRenders} full tab renders across 0-import + Worlds 1–4 [0..5 drones], Workshop, W4 & Checklists, Gem Income, Save History Diff, Contracts & Wiki math verified)`);
