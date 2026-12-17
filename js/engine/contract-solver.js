@@ -12,9 +12,10 @@ export function getContractCostReduction(s) {
   return typeof red === 'number' && red > 0 ? red : 1;
 }
 
-// Exact 1.30x per-level exponential scaling verified against in-game Buy-10 & Buy-Max screenshots
+// Exact exponential scaling verified against in-game Buy-10 & Buy-Max screenshots (default 1.30x, 1.40x/1.60x for baseMax-1 upgrades)
 export function getContractLevelCost(upg, nextLevelNum, costRed) {
-  const raw = upg.baseCost * Math.pow(1.3, Math.max(0, nextLevelNum - 1)) * costRed;
+  const growth = upg.growth || 1.3;
+  const raw = upg.baseCost * Math.pow(growth, Math.max(0, nextLevelNum - 1)) * costRed;
   return Math.max(1, Math.round(raw));
 }
 

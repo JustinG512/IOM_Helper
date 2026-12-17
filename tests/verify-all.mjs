@@ -281,7 +281,10 @@ const checkRange = (idx, from, count, expected) => {
   const res = getContractRangeCost(item, from, count, red, getEffectiveContractCap(item, store.exportData.stats));
   assert.strictEqual(res.total, expected, `Contract idx=${idx} (${item.name}) cost mismatch`);
 };
+checkRange(0, 1, 13, 24921);  // Pickaxe Dmg / Contract Buy Max (1->14, screenshot 24919)
 checkRange(1, 0, 18, 675);    // Triple Craft Chance Buy Max (0->18)
+checkRange(9, 1, 13, 23331);  // 10x Craft Chance Buy Max (1->14)
+checkRange(10, 1, 13, 24921); // Bomb Dmg / Contract Buy Max (1->14, screenshot 24919)
 checkRange(11, 1, 22, 13505); // Ore Sell Price Buy Max (1->23)
 checkRange(12, 1, 17, 4810);  // Vein Income Multi Buy Max (1->18)
 checkRange(13, 1, 17, 6010);  // Ultra Crit Buy Max (1->18)

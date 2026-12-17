@@ -42,7 +42,7 @@ export const CONTRACT_GOALS = [
 // Each entry maps to stats.contracts_array[idx] (0..33 in v2.2.64, plus 34..37 for OB67–73)
 export const CONTRACT_UPGRADES = [
   // World 1 (OB 12–18)
-  { idx: 0, world: 1, ob: 12, name: 'Pickaxe Dmg / Contract', perLvl: '+1% / Contract', baseMax: 1, baseCost: 10, img: UI.pickaxeDmg, tags: ['obelisk', 'balanced'], why: 'Scales pickaxe damage for every contract completed this prestige.' },
+  { idx: 0, world: 1, ob: 12, name: 'Pickaxe Dmg / Contract', perLvl: '+1% / Contract', baseMax: 1, baseCost: 700, growth: 1.4, img: UI.pickaxeDmg, tags: ['obelisk', 'balanced'], why: 'Scales pickaxe damage for every contract completed this prestige.' },
   { idx: 1, world: 1, ob: 12, name: 'Triple Craft Chance', perLvl: '+1%', baseMax: 5, baseCost: 14, img: UI.btnContracts, tags: ['ores', 'balanced'], why: 'Increases 3x bar craft output for faster contract completion.' },
   { idx: 2, world: 1, ob: 12, name: 'Pickaxe Super Crit Chance', perLvl: '+2%', baseMax: 5, baseCost: 18, img: UI.pickaxeDmg, tags: ['obelisk', 'balanced'], why: 'Boosts pickaxe super crit consistency.' },
   { idx: 3, world: 1, ob: 12, name: 'Bomb Recharge Rate', perLvl: '+3%', baseMax: 5, baseCost: 22, img: UI.bombDmg, tags: ['stars', 'veins', 'ores', 'gold', 'obelisk', 'frogs', 'balanced'], why: 'Faster bomb cycling for Transmuter, Veinmorpher, BoP & Frogger.' },
@@ -51,10 +51,10 @@ export const CONTRACT_UPGRADES = [
   { idx: 6, world: 1, ob: 14, name: 'Pickaxe Damage', perLvl: '+15%', baseMax: 3, baseCost: 35, img: UI.pickaxeDmg, tags: ['obelisk', 'balanced'], why: 'Boosts base pickaxe damage for rocks and Obelisks.' },
   { idx: 7, world: 1, ob: 16, name: 'Upgrade Bar Costs', perLvl: '-5%', baseMax: 3, baseCost: 40, img: UI.btnWorkshop, tags: ['ores', 'obelisk', 'balanced'], why: 'Reduces bar cost on regular and prestige upgrades.' },
   { idx: 8, world: 1, ob: 18, name: 'Prestige Point Gain', perLvl: '+10%', baseMax: 3, baseCost: 45, img: UI.btnStats, tags: ['balanced'], why: 'Increases Prestige Points earned per reset.' },
-  { idx: 9, world: 1, ob: 18, name: '10x Craft Chance', perLvl: '+1%', baseMax: 1, baseCost: 1400, img: UI.btnContracts, tags: ['ores', 'balanced'], why: 'High-leverage bar crafting multiplier for deep contracts.' },
+  { idx: 9, world: 1, ob: 18, name: '10x Craft Chance', perLvl: '+1%', baseMax: 1, baseCost: 150, growth: 1.6, img: UI.btnContracts, tags: ['ores', 'balanced'], why: 'High-leverage bar crafting multiplier for deep contracts.' },
 
   // World 2 (OB 20–38)
-  { idx: 10, world: 2, ob: 20, name: 'Bomb Dmg / Contract', perLvl: '+1% / Contract', baseMax: 1, baseCost: 1500, img: UI.bombDmg, tags: ['obelisk', 'balanced'], why: 'Scales bomb damage with completed contracts for floor clearing.' },
+  { idx: 10, world: 2, ob: 20, name: 'Bomb Dmg / Contract', perLvl: '+1% / Contract', baseMax: 1, baseCost: 700, growth: 1.4, img: UI.bombDmg, tags: ['obelisk', 'balanced'], why: 'Scales bomb damage with completed contracts for floor clearing.' },
   { idx: 11, world: 2, ob: 20, name: 'Ore Sell Price', perLvl: '+15%', baseMax: 10, baseCost: 75, img: UI.btnStore, tags: ['gold', 'balanced'], why: 'Boosts gold income from selling ores.' },
   { idx: 12, world: 2, ob: 22, name: 'Vein Income Multiplier', perLvl: '+4%', baseMax: 5, baseCost: 100, img: UI.btnConstruct, tags: ['veins', 'balanced'], why: 'Directly multiplies veins gained from every vein node.' },
   { idx: 13, world: 2, ob: 24, name: 'Pickaxe & Bomb Ultra Crit', perLvl: '+1%', baseMax: 5, baseCost: 125, img: UI.pickaxeDmg, tags: ['obelisk', 'balanced'], why: 'Adds Ultra Crit chance for both pickaxe and bombs.' },
