@@ -50,7 +50,7 @@ export const CONTRACT_UPGRADES = [
   { idx: 5, world: 1, ob: 12, name: 'Prestige Point Gain', perLvl: '+10%', baseMax: 5, baseCost: 30, img: UI.btnStats, tags: ['balanced'], why: 'Increases Prestige Points earned per reset.' },
   { idx: 6, world: 1, ob: 14, name: 'Upgrade Bar Cost', perLvl: '-5%', baseMax: 3, baseCost: 35, img: UI.btnWorkshop, tags: ['ores', 'obelisk', 'balanced'], why: 'Reduces bar cost on regular and prestige upgrades.' },
   { idx: 7, world: 1, ob: 16, name: '10x Craft Chance', perLvl: '+1%', baseMax: 3, baseCost: 40, img: UI.btnContracts, tags: ['ores', 'balanced'], why: 'High-leverage bar crafting multiplier for deep contracts.' },
-  { idx: 8, world: 1, ob: 18, name: '20x Craft Chance', perLvl: '+1%', baseMax: 3, baseCost: 45, img: UI.btnContracts, tags: ['ores', 'balanced'], why: 'Increases 20x bar crafting chance.' },
+  { idx: 8, world: 1, ob: 18, name: 'Pickaxe Damage', perLvl: '+15%', baseMax: 3, baseCost: 45, img: UI.pickaxeDmg, tags: ['obelisk', 'balanced'], why: 'Boosts base pickaxe damage for rocks and early Obelisks.' },
 
   // World 2 (OB 20–38)
   { idx: 10, world: 2, ob: 20, name: 'Bomb Dmg / Contract', perLvl: '+1% / Contract', baseMax: 1, baseCost: 1500, img: UI.bombDmg, tags: ['obelisk', 'balanced'], why: 'Scales bomb damage with completed contracts for floor clearing.' },
@@ -67,7 +67,7 @@ export const CONTRACT_UPGRADES = [
 
   // World 3 (OB 40–52)
   { idx: 20, world: 3, ob: 40, name: 'Void Portal Multiplier', perLvl: '+5%', baseMax: 5, baseCost: 200, img: UI.btnDrones, tags: ['veins', 'ores', 'balanced'], why: 'Amplifies resources pulled through Void Drone portals.' },
-  { idx: 21, world: 3, ob: 41, name: 'Lootbug & Stonks Bonus', perLvl: '+2%', baseMax: 5, baseCost: 225, img: UI.btnStore, tags: ['gold', 'balanced'], why: 'Improves passive Lootbug and Stonks economy.' },
+  { idx: 21, world: 3, ob: 41, name: 'Rainbow Floor Multiplier', perLvl: '+2%', baseMax: 5, baseCost: 225, img: UI.btnContracts, tags: ['ores', 'gold', 'veins', 'balanced'], why: 'Scales the 50x Rainbow Floor ore multiplier.' },
   { idx: 22, world: 3, ob: 42, name: 'Rainbow Floor Chance', perLvl: '+0.20%', baseMax: 10, baseCost: 250, img: UI.btnContracts, tags: ['ores', 'gold', 'veins', 'balanced'], why: 'Stacks multiplicatively with Golden Floors for Grainbow farming.' },
   { idx: 23, world: 3, ob: 43, name: 'Vein Spawn Rate', perLvl: '+2%', baseMax: 5, baseCost: 275, img: UI.btnConstruct, tags: ['veins', 'balanced'], why: 'Increases overall vein spawn frequency.' },
   { idx: 24, world: 3, ob: 44, name: 'Star Spawn Rate', perLvl: '+2%', baseMax: 5, baseCost: 300, img: UI.btnStargazing, tags: ['stars', 'balanced'], why: 'Increases star spawns across unlocked floors.' },

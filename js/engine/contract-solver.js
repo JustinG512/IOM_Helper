@@ -56,17 +56,17 @@ function getGoalWeight(upg, goalKey, s) {
     if ([16, 19, 24, 28, 29, 32, 35].includes(upg.idx)) w += 16;
     if (upg.idx === 32 && worlds >= 4) w += 10; // All Star Multiplier
   } else if (goalKey === 'veins') {
-    if ([12, 14, 15, 18, 20, 22, 23, 30, 31, 34, 37].includes(upg.idx)) w += 14;
+    if ([12, 14, 15, 18, 20, 21, 22, 23, 30, 31, 34, 37].includes(upg.idx)) w += 14;
     if (upg.idx === 30 && worlds >= 4) w += 10; // Rainbow Vein Multiplier
   } else if (goalKey === 'ores' || goalKey === 'contracts') {
-    if ([1, 6, 7, 8, 14, 18, 22, 26, 31, 36].includes(upg.idx)) w += 14;
-    if ([14, 18, 22, 26].includes(upg.idx)) w += 14; // Golden/Rainbow Floor & Golden Ore Chance
+    if ([1, 6, 7, 14, 18, 20, 21, 22, 26, 31, 36].includes(upg.idx)) w += 14;
+    if ([14, 18, 21, 22, 26].includes(upg.idx)) w += 14; // Golden/Rainbow Floor & Golden Ore Chance
     if (upg.idx === 31 && worlds >= 4) w += 8; // Prismatic Floor Multi
   } else if (goalKey === 'gold') {
     if ([11, 14, 18, 21, 22, 26, 31].includes(upg.idx)) w += 16;
     if ([11, 26].includes(upg.idx)) w += 12; // Ore Sell Price & Golden Ore Chance
   } else if (goalKey === 'obelisk') {
-    if ([0, 2, 9, 10, 13, 25, 27].includes(upg.idx)) w += 14;
+    if ([0, 2, 8, 9, 10, 13, 25, 27].includes(upg.idx)) w += 14;
     if ([0, 25].includes(upg.idx)) w += 10; // Pickaxe Dmg/Contract & 1.08x Pickaxe & Bomb Damage
   } else if (goalKey === 'frogs') {
     if ([3, 15, 17, 30, 33].includes(upg.idx)) w += 14;
@@ -95,17 +95,20 @@ export function computeContractStatLoss(item, s) {
     2:  { step: 2,    unit: '%', cur: s?.pickaxe_super_crit_chance },
     3:  { step: 3,    unit: '%', cur: s?.bomb_recharge_speed },
     7:  { step: 1,    unit: '%', cur: s?.craft_10x_chance },
-    8:  { step: 15,   unit: '%', cur: (s?.ore_sell_price_multi || 1) * 100 },
-    10: { step: 4,    unit: '%', cur: (s?.vein_income_multi || 1) * 100 },
-    11: { step: 1,    unit: '%', cur: s?.pickaxe_ultra_crit_chance },
-    12: { step: 3,    unit: '%', cur: (s?.golden_floor_multi || 1) * 100 },
-    13: { step: 1,    unit: '%', cur: s?.golden_vein_chance },
-    14: { step: 3,    unit: '%', cur: s?.super_star_spawn_multi ? s.super_star_spawn_multi * 100 : null },
-    15: { step: 2,    unit: '%', cur: (s?.rainbow_floor_multi || 1) * 100 },
-    16: { step: 1,    unit: '%', cur: (s?.game_speed_multi || 1) * 100 },
-    17: { step: 0.15, unit: '%', cur: s?.super_star_supernova_chance },
+    8:  { step: 15,   unit: '%', cur: (s?.pickaxe_damage_multi || 1) * 100 },
+    9:  { step: 5,    unit: '%', cur: null },
+    10: { step: 1,    unit: '%', cur: null },
+    11: { step: 15,   unit: '%', cur: (s?.ore_sell_price_multi || 1) * 100 },
+    12: { step: 4,    unit: '%', cur: (s?.vein_income_multi || 1) * 100 },
+    13: { step: 1,    unit: '%', cur: s?.pickaxe_ultra_crit_chance },
+    14: { step: 3,    unit: '%', cur: (s?.golden_floor_multi || 1) * 100 },
+    15: { step: 1,    unit: '%', cur: s?.golden_vein_chance },
+    16: { step: 3,    unit: '%', cur: s?.super_star_spawn_multi ? s.super_star_spawn_multi * 100 : null },
+    17: { step: 1,    unit: '%', cur: (s?.game_speed_multi || 1) * 100 },
     18: { step: 0.5,  unit: '%', cur: s?.golden_floor_chance },
+    19: { step: 0.15, unit: '%', cur: s?.super_star_supernova_chance },
     20: { step: 5,    unit: '%', cur: (s?.void_portal_multi || 1) * 100 },
+    21: { step: 2,    unit: '%', cur: (s?.rainbow_floor_multi || 1) * 100 },
     22: { step: 0.2,  unit: '%', cur: s?.rainbow_floor_chance },
     23: { step: 2,    unit: '%', cur: (s?.vein_spawn_rate_multi || 1) * 100 },
     24: { step: 2,    unit: '%', cur: (s?.star_spawn_rate || 1) * 100 },

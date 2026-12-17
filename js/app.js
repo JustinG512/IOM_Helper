@@ -32,7 +32,7 @@ const TAB_RENDERERS = {
   stats: renderEconomyStatsTab,
 };
 
-export const APP_VERSION = 'v2.4.9';
+export const APP_VERSION = 'v2.4.10';
 
 export function initApp() {
   document.getElementById('brand-logo').src = UI.logo;
