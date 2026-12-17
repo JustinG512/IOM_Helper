@@ -64,9 +64,9 @@ export const CONTRACT_UPGRADES = [
   { idx: 17, world: 2, ob: 30, name: 'Base Game Speed', perLvl: '+1%', baseMax: 10, baseCost: 225, img: UI.gameSpeed, tags: ['stars', 'veins', 'ores', 'gold', 'obelisk', 'frogs', 'balanced'], why: 'Universal speed boost — helps counter W3/W4 speed penalties.' },
   { idx: 18, world: 2, ob: 33, name: 'Golden Floor Chance', perLvl: '+0.50%', baseMax: 5, baseCost: 250, img: UI.btnContracts, tags: ['ores', 'gold', 'veins', 'balanced'], why: 'Increases frequency of Golden Floors when cycling floors.' },
   { idx: 19, world: 2, ob: 35, name: 'Super Star Supernova', perLvl: '+0.15%', baseMax: 10, baseCost: 275, img: UI.btnStargazing, tags: ['stars', 'balanced'], why: 'Higher Supernova chance on Super Stars for massive star bursts.' },
-  { idx: 20, world: 2, ob: 38, name: 'Bomb Damage & Cap', perLvl: '+5%', baseMax: 5, baseCost: 300, img: UI.bombDmg, tags: ['obelisk', 'balanced'], why: 'Secondary farming boost — helps bombs 1-shot deeper floors.' },
 
   // World 3 (OB 40–52)
+  { idx: 20, world: 3, ob: 40, name: 'Void Portal Multiplier', perLvl: '+5%', baseMax: 5, baseCost: 200, img: UI.btnDrones, tags: ['veins', 'ores', 'balanced'], why: 'Amplifies resources pulled through Void Drone portals.' },
   { idx: 21, world: 3, ob: 41, name: 'Rainbow Floor Multiplier', perLvl: '+2%', baseMax: 5, baseCost: 225, img: UI.btnContracts, tags: ['ores', 'gold', 'veins', 'balanced'], why: 'Scales the 50x Rainbow Floor ore multiplier.' },
   { idx: 22, world: 3, ob: 42, name: 'Rainbow Floor Chance', perLvl: '+0.20%', baseMax: 10, baseCost: 250, img: UI.btnContracts, tags: ['ores', 'gold', 'veins', 'balanced'], why: 'Stacks multiplicatively with Golden Floors for Grainbow farming.' },
   { idx: 23, world: 3, ob: 43, name: 'Vein Spawn Rate', perLvl: '+2%', baseMax: 5, baseCost: 275, img: UI.btnConstruct, tags: ['veins', 'balanced'], why: 'Increases overall vein spawn frequency.' },
