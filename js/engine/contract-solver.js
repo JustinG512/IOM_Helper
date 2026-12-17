@@ -185,34 +185,40 @@ export function solveContractBuild(s, budgetPoints, goalKey = 'balanced') {
     }
   }
 
-  const maxIterations = 2000;
-  let iter = 0;
+  const allocatePass = (predicate) => {
+    let iter = 0;
+    while (iter++ < 2000) {
+      let best = null;
+      let bestRoi = -1;
+      let bestStepCost = 0;
 
-  while (iter++ < maxIterations) {
-    let best = null;
-    let bestRoi = -1;
-    let bestStepCost = 0;
-
-    for (let i = 0; i < items.length; i++) {
-      const it = items[i];
-      if (!it.unlocked || it.recLvl >= it.effCap) continue;
-      if (i > 0 && items[i - 1].recLvl < 1) continue;
-      const stepCost = getContractLevelCost(it, it.recLvl + 1, costRed);
-      if (stepCost > remaining) continue;
-      // Scale ROI gently so lower-cost high-value upgrades cap before dumping all points into one expensive W4 node
-      const roi = (it.weight * 1000) / Math.pow(stepCost, 0.72);
-      if (roi > bestRoi) {
-        bestRoi = roi;
-        best = it;
-        bestStepCost = stepCost;
+      for (let i = 0; i < items.length; i++) {
+        const it = items[i];
+        if (!it.unlocked || it.recLvl >= it.effCap || !predicate(it)) continue;
+        if (i > 0 && items[i - 1].recLvl < 1) continue;
+        const stepCost = getContractLevelCost(it, it.recLvl + 1, costRed);
+        if (stepCost > remaining) continue;
+        const roi = (it.weight * 1000) / Math.pow(stepCost, 0.72);
+        if (roi > bestRoi) {
+          bestRoi = roi;
+          best = it;
+          bestStepCost = stepCost;
+        }
       }
-    }
 
-    if (!best) break;
-    best.recLvl += 1;
-    best.recCost += bestStepCost;
-    remaining -= bestStepCost;
+      if (!best) break;
+      best.recLvl += 1;
+      best.recCost += bestStepCost;
+      remaining -= bestStepCost;
+    }
+  };
+
+  if (goalKey !== 'balanced') {
+    // Phase 2: Cap all in-goal upgrades first before spending leftover points elsewhere
+    allocatePass(it => it.tags.includes(goalKey));
   }
+  // Phase 3: Spend any remaining budget across all unlocked upgrades
+  allocatePass(() => true);
 
   for (const it of items) {
     it.loss = it.unlocked ? computeContractStatLoss(it, s) : null;

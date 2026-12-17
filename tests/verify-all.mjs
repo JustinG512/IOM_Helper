@@ -292,10 +292,11 @@ checkRange(31, 1, 17, 156294); // Prismatic Floor Multi Buy Max (1->18)
 checkRange(32, 1, 17, 192362); // All Star Multi Buy Max (1->18)
 checkRange(33, 1, 17, 228430); // Lootfrog Triple Spawn Buy Max (1->18)
 
-// With 677k budget on Stars & Super Stars, All Star Multiplier must be prioritized over Rainbow Vein Multiplier
-assert(
-  cModel.items.find(x => x.idx === 32).recLvl > cModel.items.find(x => x.idx === 30).recLvl,
-  'Stars goal on 677k budget must invest more in All Star Multiplier than Rainbow Vein Multiplier'
+// With 677k budget on Stars & Super Stars, All Star Multiplier must be maxed (18/18)
+assert.strictEqual(
+  cModel.items.find(x => x.idx === 32).recLvl,
+  18,
+  'Stars goal on 677k budget must max All Star Multiplier (18/18)'
 );
 
 const cHost = makeMockContainer();
