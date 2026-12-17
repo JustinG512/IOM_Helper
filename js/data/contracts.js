@@ -48,7 +48,7 @@ export const CONTRACT_UPGRADES = [
   { idx: 8, world: 1, ob: 18, name: 'Ore Sell Price', perLvl: '+15%', baseMax: 3, baseCost: 45, img: UI.btnStore, tags: ['ores', 'balanced'], why: 'Boosts gold income from selling ores.' },
 
   // World 2 (OB 20–38)
-  { idx: 9, world: 2, ob: 20, name: 'Bomb Dmg / Contract', perLvl: '+1% / Contract', baseMax: 1, baseCost: 35, img: UI.bombDmg, tags: ['obelisk', 'ores', 'balanced'], why: 'Scales bomb damage with completed contracts for floor clearing.' },
+  { idx: 9, world: 2, ob: 20, name: 'Bomb Dmg / Contract', perLvl: '+1% / Contract', baseMax: 1, baseCost: 35, img: UI.bombDmg, tags: ['obelisk', 'balanced'], why: 'Scales bomb damage with completed contracts for floor clearing.' },
   { idx: 10, world: 2, ob: 20, name: 'Vein Income Multiplier', perLvl: '+4%', baseMax: 1, baseCost: 40, img: UI.btnConstruct, tags: ['veins', 'balanced'], why: 'Directly multiplies veins gained from every vein node.' },
   { idx: 11, world: 2, ob: 22, name: 'Pickaxe & Bomb Ultra Crit', perLvl: '+1%', baseMax: 5, baseCost: 50, img: UI.pickaxeDmg, tags: ['obelisk', 'balanced'], why: 'Adds Ultra Crit chance for both pickaxe and bombs.' },
   { idx: 12, world: 2, ob: 24, name: 'Golden Floor Multiplier', perLvl: '+3%', baseMax: 5, baseCost: 60, img: UI.btnContracts, tags: ['ores', 'contracts', 'balanced'], why: 'Multiplies ore and bar yields on Golden Floors.' },
@@ -66,9 +66,9 @@ export const CONTRACT_UPGRADES = [
   { idx: 22, world: 3, ob: 42, name: 'Rainbow Floor Chance', perLvl: '+0.20%', baseMax: 10, baseCost: 250, img: UI.btnContracts, tags: ['ores', 'contracts', 'veins', 'balanced'], why: 'Stacks multiplicatively with Golden Floors for Grainbow farming.' },
   { idx: 23, world: 3, ob: 43, name: 'Vein Spawn Rate', perLvl: '+2%', baseMax: 5, baseCost: 275, img: UI.btnConstruct, tags: ['veins', 'balanced'], why: 'Increases overall vein spawn frequency.' },
   { idx: 24, world: 3, ob: 44, name: 'Star Spawn Rate', perLvl: '+2%', baseMax: 5, baseCost: 300, img: UI.btnStargazing, tags: ['stars', 'balanced'], why: 'Increases star spawns across unlocked floors.' },
-  { idx: 25, world: 3, ob: 45, name: 'Pickaxe & Bomb Damage', perLvl: '1.08x', baseMax: 5, baseCost: 400, img: UI.pickaxeDmg, tags: ['obelisk', 'ores', 'balanced'], why: 'Multiplicative 1.08x damage per level for Obelisk & deep floors.' },
+  { idx: 25, world: 3, ob: 45, name: 'Pickaxe & Bomb Damage', perLvl: '1.08x', baseMax: 5, baseCost: 400, img: UI.pickaxeDmg, tags: ['obelisk', 'balanced'], why: 'Multiplicative 1.08x damage per level for Obelisk & deep floors.' },
   { idx: 26, world: 3, ob: 42, name: 'Golden Ore Chance', perLvl: '+0.20%', baseMax: 15, baseCost: 325, img: UI.btnContracts, tags: ['ores', 'contracts', 'balanced'], why: 'Boosts Golden Ore rolls (5x base) on every mined rock.' },
-  { idx: 27, world: 3, ob: 42, name: 'Pickaxe & Bomb Omega Crit', perLvl: '+2%', baseMax: 15, baseCost: 350, img: UI.pickaxeDmg, tags: ['obelisk', 'ores', 'balanced'], why: 'High-tier Omega Crit chance for pickaxe and bombs.' },
+  { idx: 27, world: 3, ob: 42, name: 'Pickaxe & Bomb Omega Crit', perLvl: '+2%', baseMax: 15, baseCost: 350, img: UI.pickaxeDmg, tags: ['obelisk', 'balanced'], why: 'High-tier Omega Crit chance for pickaxe and bombs.' },
   { idx: 28, world: 3, ob: 50, name: 'Star Supergiant Chance', perLvl: '+0.20%', baseMax: 5, baseCost: 600, img: UI.btnStargazing, tags: ['stars', 'balanced'], why: 'Increases Supergiant star spawns (3x+ star yield).' },
   { idx: 29, world: 3, ob: 52, name: 'Super Star Supergiant', perLvl: '+0.10%', baseMax: 5, baseCost: 750, img: UI.btnStargazing, tags: ['stars', 'balanced'], why: 'Boosts Supergiant chance on Super Stars.' },
 

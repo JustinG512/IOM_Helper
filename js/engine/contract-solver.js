@@ -59,7 +59,8 @@ function getGoalWeight(upg, goalKey, s) {
     if ([10, 13, 20, 22, 23, 30, 34, 37].includes(upg.idx)) w += 14;
     if (upg.idx === 30 && worlds >= 4) w += 10; // Rainbow Vein Multiplier
   } else if (goalKey === 'ores' || goalKey === 'contracts') {
-    if ([1, 6, 7, 12, 15, 18, 22, 26, 31, 36].includes(upg.idx)) w += 13;
+    if ([1, 6, 7, 8, 12, 15, 18, 22, 26, 31, 36].includes(upg.idx)) w += 14;
+    if ([8, 22, 26].includes(upg.idx)) w += 14; // Ore Sell Price, Rainbow Floor Chance & Golden Ore Chance
     if (upg.idx === 31 && worlds >= 4) w += 8; // Prismatic Floor Multi
   } else if (goalKey === 'obelisk') {
     if ([0, 2, 9, 11, 19, 25, 27].includes(upg.idx)) w += 14;

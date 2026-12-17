@@ -304,6 +304,11 @@ renderContractsTab(cHost, store, store);
 assertCleanHtml(cHost.innerHTML, 'w4_677k::contracts');
 assert(cHost.innerHTML.includes('Rainbow Vein Multiplier'), 'Contracts tab must render Rainbow Vein Multiplier');
 
+// Verify Ores, Bars & Contracts on 608k budget caps Rainbow Floor Chance (23/23) and Golden Ore Chance (28/28)
+const oresModel = solveContractBuild(store.exportData.stats, 608000, 'ores');
+assert.strictEqual(oresModel.items.find(x => x.idx === 22).recLvl, 23, 'Ores build on 608k must cap Rainbow Floor Chance (23/23)');
+assert.strictEqual(oresModel.items.find(x => x.idx === 26).recLvl, 28, 'Ores build on 608k must cap Golden Ore Chance (28/28)');
+
 // Verify Balanced build shows % loss vs 100% cap on unfilled stats
 store.updateFilter({ contractPoints: 677000, contractGoal: 'balanced' });
 const balHost = makeMockContainer();
