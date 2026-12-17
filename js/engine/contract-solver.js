@@ -1,4 +1,4 @@
-// Contract Points Cost Calculator & Goal-Aware Respec Optimizer
+// Contract Points Cost Calculator, Stat-Loss Estimator & Goal-Aware Respec Optimizer
 import { CONTRACT_UPGRADES } from '../data/contracts.js';
 import { getWorldsUnlocked } from './format.js';
 
@@ -12,7 +12,7 @@ export function getContractCostReduction(s) {
   return typeof red === 'number' && red > 0 ? red : 1;
 }
 
-// Exact exponential scaling verified against in-game Buy-10 & Buy-Max screenshots (default 1.30x, 1.40x/1.60x for baseMax-1 upgrades)
+// Exact exponential scaling verified against in-game Buy-10 & Buy-Max screenshots
 export function getContractLevelCost(upg, nextLevelNum, costRed) {
   const growth = upg.growth || 1.3;
   const raw = upg.baseCost * Math.pow(growth, Math.max(0, nextLevelNum - 1)) * costRed;
@@ -44,42 +44,39 @@ export function estimateSpentContractPoints(s) {
 function getGoalWeight(upg, goalKey, s) {
   const worlds = getWorldsUnlocked(s);
   const inGoal = upg.tags.includes(goalKey);
-
-  // Base relevance weight
   let w = inGoal ? 10 : 1.5;
 
-  // Universal high-value multipliers
+  // Universal max-priority multipliers
   if (upg.idx === 17) w += 6; // Base Game Speed
   if (upg.idx === 3) w += 4;  // Bomb Recharge Rate
 
-  // Goal-specific emphasis using save stats
   if (goalKey === 'stars') {
-    if ([16, 19, 24, 28, 29, 32, 35].includes(upg.idx)) w += 16;
-    if (upg.idx === 32 && worlds >= 4) w += 10; // All Star Multiplier
+    if ([16, 19, 24, 25, 28, 31].includes(upg.idx)) w += 16;
+    if (upg.idx === 28 && worlds >= 4) w += 10; // All Star Multiplier
   } else if (goalKey === 'veins') {
-    if ([12, 14, 15, 18, 21, 22, 23, 30, 31, 34, 37].includes(upg.idx)) w += 14;
-    if (upg.idx === 30 && worlds >= 4) w += 10; // Rainbow Vein Multiplier
+    if ([12, 14, 15, 18, 20, 26, 27, 30, 33].includes(upg.idx)) w += 14;
+    if (upg.idx === 26 && worlds >= 4) w += 10; // Rainbow Vein Multiplier
   } else if (goalKey === 'ores' || goalKey === 'contracts') {
-    if ([1, 7, 9, 14, 18, 21, 22, 26, 31, 36].includes(upg.idx)) w += 14;
-    if ([14, 18, 21, 22, 26].includes(upg.idx)) w += 14; // Golden/Rainbow Floor & Golden Ore Chance
-    if (upg.idx === 31 && worlds >= 4) w += 8; // Prismatic Floor Multi
+    if ([1, 7, 9, 14, 18, 20, 21, 27, 30, 32, 33].includes(upg.idx)) w += 14;
+    if ([14, 18, 20, 21].includes(upg.idx)) w += 14; // Golden/Rainbow Floor & Golden Ore Chance
+    if (upg.idx === 27 && worlds >= 4) w += 8; // Prismatic Floor Multi
   } else if (goalKey === 'gold') {
-    if ([11, 14, 18, 21, 22, 26, 31].includes(upg.idx)) w += 16;
-    if ([11, 26].includes(upg.idx)) w += 12; // Ore Sell Price & Golden Ore Chance
+    if ([11, 14, 18, 20, 21, 27].includes(upg.idx)) w += 16;
+    if ([11, 20, 21].includes(upg.idx)) w += 12; // Ore Sell Price, Rainbow Floor & Golden Ore
   } else if (goalKey === 'obelisk') {
-    if ([0, 2, 5, 6, 10, 13, 20, 25, 27].includes(upg.idx)) w += 14;
-    if ([0, 25].includes(upg.idx)) w += 10; // Pickaxe Dmg/Contract & 1.08x Pickaxe & Bomb Damage
+    if ([0, 2, 5, 6, 10, 13, 22, 23].includes(upg.idx)) w += 14;
+    if ([0, 23].includes(upg.idx)) w += 10; // Pickaxe Dmg/Contract & 1.08x Pickaxe & Bomb Damage
   } else if (goalKey === 'frogs') {
-    if ([3, 15, 17, 30, 33].includes(upg.idx)) w += 14;
-    if (upg.idx === 33 && worlds >= 4) w += 10; // Lootfrog Triple Spawn
+    if ([3, 15, 17, 26, 29].includes(upg.idx)) w += 14;
+    if (upg.idx === 29 && worlds >= 4) w += 10; // Lootfrog Triple Spawn
   } else {
-    // Balanced: favor high-impact W1-W4 multipliers
+    // Balanced: favor high-impact W1–W4 multipliers
     if (upg.world >= 3) w += 3;
-    if ([3, 14, 15, 17, 19, 20, 25, 28, 29, 30, 31, 32, 33].includes(upg.idx)) w += 6;
+    if ([3, 14, 15, 17, 18, 19, 20, 21, 23, 24, 25, 26, 27, 28, 29].includes(upg.idx)) w += 6;
   }
 
-  // Secondary farming boost for Bomb Damage (cheap & high-value across all farming modes)
-  if (goalKey !== 'balanced' && !inGoal && (upg.idx === 20 || upg.idx === 25)) {
+  // Secondary farming boost for Bomb Damage across all farming modes
+  if (goalKey !== 'balanced' && !inGoal && (upg.idx === 10 || upg.idx === 23)) {
     w += 5;
   }
 
@@ -91,17 +88,14 @@ export function computeContractStatLoss(item, s) {
   const missing = Math.max(0, item.effCap - item.recLvl);
   if (missing === 0) return null;
 
-  // Map each upgrade to its additive step per level and corresponding save stat (if present)
   const statMap = {
     2:  { step: 2,    unit: '%', cur: s?.pickaxe_super_crit_chance },
     3:  { step: 3,    unit: '%', cur: s?.bomb_recharge_speed },
-    7:  { step: 1,    unit: '%', cur: s?.craft_10x_chance },
     5:  { step: 8,    unit: '%', cur: (s?.pickaxe_crit_damage || 1) * 100 },
     6:  { step: 15,   unit: '%', cur: null },
     7:  { step: 5,    unit: '%', cur: null },
     8:  { step: 10,   unit: '%', cur: null },
     9:  { step: 1,    unit: '%', cur: s?.craft_10x_chance },
-    10: { step: 1,    unit: '%', cur: null },
     11: { step: 15,   unit: '%', cur: (s?.ore_sell_price_multi || 1) * 100 },
     12: { step: 4,    unit: '%', cur: (s?.vein_income_multi || 1) * 100 },
     13: { step: 1,    unit: '%', cur: s?.pickaxe_ultra_crit_chance },
@@ -109,23 +103,19 @@ export function computeContractStatLoss(item, s) {
     15: { step: 1,    unit: '%', cur: s?.golden_vein_chance },
     16: { step: 3,    unit: '%', cur: s?.super_star_spawn_multi ? s.super_star_spawn_multi * 100 : null },
     17: { step: 1,    unit: '%', cur: (s?.game_speed_multi || 1) * 100 },
-    18: { step: 0.5,  unit: '%', cur: s?.golden_floor_chance },
+    18: { step: 2,    unit: '%', cur: (s?.rainbow_floor_multi || 1) * 100 },
     19: { step: 0.15, unit: '%', cur: s?.super_star_supernova_chance },
-    20: { step: 5,    unit: '%', cur: null },
-    21: { step: 2,    unit: '%', cur: (s?.rainbow_floor_multi || 1) * 100 },
-    22: { step: 0.2,  unit: '%', cur: s?.rainbow_floor_chance },
-    23: { step: 2,    unit: '%', cur: (s?.vein_spawn_rate_multi || 1) * 100 },
-    24: { step: 2,    unit: '%', cur: (s?.star_spawn_rate || 1) * 100 },
-    25: { mult: 1.08 },
-    26: { step: 0.2,  unit: '%', cur: s?.golden_ore_chance },
-    27: { step: 2,    unit: '%', cur: s?.pickaxe_omega_crit_chance },
-    28: { step: 0.2,  unit: '%', cur: s?.star_supergiant_chance },
-    29: { step: 0.1,  unit: '%', cur: s?.super_star_supergiant_chance },
-    30: { step: 1,    unit: '%', cur: (s?.rainbow_vein_multi || 1) * 100 },
-    31: { step: 0.5,  unit: '%', cur: (s?.prismatic_floor_multi || 1) * 100 },
-    32: { step: 0.65, unit: '%', cur: (s?.all_star_multi || 1) * 100 },
-    33: { step: 0.1,  unit: '%', cur: s?.lootfrog_triple_spawn_chance },
-    34: { step: 0.1,  unit: '%', cur: s?.golden_void_portal_chance },
+    20: { step: 0.3,  unit: '%', cur: s?.rainbow_floor_chance },
+    21: { step: 0.2,  unit: '%', cur: s?.golden_ore_chance },
+    22: { step: 2,    unit: '%', cur: s?.pickaxe_omega_crit_chance },
+    23: { mult: 1.08 },
+    24: { step: 0.2,  unit: '%', cur: s?.star_supergiant_chance },
+    25: { step: 0.1,  unit: '%', cur: s?.super_star_supergiant_chance },
+    26: { step: 1,    unit: '%', cur: (s?.rainbow_vein_multi || 1) * 100 },
+    27: { step: 0.5,  unit: '%', cur: (s?.prismatic_floor_multi || 1) * 100 },
+    28: { step: 0.65, unit: '%', cur: (s?.all_star_multi || 1) * 100 },
+    29: { step: 0.1,  unit: '%', cur: s?.lootfrog_triple_spawn_chance },
+    30: { step: 0.1,  unit: '%', cur: s?.golden_void_portal_chance },
   };
 
   const spec = statMap[item.idx];
@@ -137,7 +127,6 @@ export function computeContractStatLoss(item, s) {
     };
   }
   if (!spec) {
-    const relLossPct = (missing / Math.max(1, item.effCap)) * 100;
     return { missingLabel: `-${missing} lvls`, relLossPct: null };
   }
 
@@ -145,7 +134,6 @@ export function computeContractStatLoss(item, s) {
   const missingLabel = `-${missingAmt >= 1 ? missingAmt.toFixed(1).replace(/\.0$/, '') : missingAmt.toFixed(2)}${spec.unit}`;
 
   if (typeof spec.cur === 'number' && spec.cur > 0) {
-    // Estimate max-contract value = current save stat + missing levels not already in save
     const notInSave = Math.max(0, item.effCap - (item.curLvl || 0));
     const maxVal = spec.cur + notInSave * spec.step;
     const relLossPct = (missingAmt / Math.max(0.01, maxVal)) * 100;
@@ -183,12 +171,10 @@ export function solveContractBuild(s, budgetPoints, goalKey = 'balanced') {
     };
   });
 
-  // Simulate fresh respec allocation from 0 up to effCap by highest ROI (weight / nextCost)
-  // Respects in-game prerequisite: "Need 1 of Previous Upgrade" before buying the next upgrade
+  // Phase 1: Seed 1 level in each unlocked prerequisite ("Need 1 of Previous Upgrade")
   let remaining = budget;
   const unlockedItems = items.filter(it => it.unlocked);
   if (remaining > 0 && unlockedItems.length > 0) {
-    // Seed 1 level in each unlocked prerequisite if affordable so higher-world upgrades are reachable
     for (const it of unlockedItems) {
       const c1 = getContractLevelCost(it, 1, costRed);
       if (c1 <= remaining) {
@@ -246,7 +232,6 @@ export function solveContractBuild(s, budgetPoints, goalKey = 'balanced') {
   const spentOnSave = estimateSpentContractPoints(s);
   const allocatedTotal = budget - remaining;
 
-  // Expected points per contract from save stats
   const basePts = s?.contract_points_rewarded || 10;
   const p2 = Math.min(100, s?.contract_double_points_chance || 0) / 100;
   const p3 = Math.min(100, s?.contract_triple_points_chance || 0) / 100;

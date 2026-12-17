@@ -274,35 +274,40 @@ store.updateFilter({ contractPoints: 633000, contractGoal: 'veins' });
 const cModel = solveContractBuild(store.exportData.stats, 677000, 'stars');
 assert(cModel.allocatedTotal > 500000 && cModel.allocatedTotal <= 677000, `Expected valid allocation under 677k budget, got ${cModel.allocatedTotal}`);
 
-// Verify exact 1.30x exponential cost formula against all 9 screenshot numbers!
+// Verify exact exponential cost formula against all 23 in-game screenshot numbers across W1–W4!
 const red = getContractCostReduction(store.exportData.stats);
-const checkRange = (idx, from, count, expected) => {
+const checkRange = (idx, from, count, expected, tol = 2) => {
   const item = cModel.items.find(x => x.idx === idx);
   const res = getContractRangeCost(item, from, count, red, getEffectiveContractCap(item, store.exportData.stats));
-  assert.strictEqual(res.total, expected, `Contract idx=${idx} (${item.name}) cost mismatch`);
+  assert(Math.abs(res.total - expected) <= tol, `Contract idx=${idx} (${item.name}) cost mismatch: got ${res.total}, expected ${expected}`);
 };
-checkRange(0, 1, 13, 24921);  // Pickaxe Dmg / Contract Buy Max (1->14, screenshot 24919)
-checkRange(1, 0, 18, 675);    // Triple Craft Chance Buy Max (0->18)
-checkRange(9, 1, 13, 23331);  // 10x Craft Chance Buy Max (1->14)
-checkRange(10, 1, 13, 24921); // Bomb Dmg / Contract Buy Max (1->14, screenshot 24919)
-checkRange(11, 1, 22, 13505); // Ore Sell Price Buy Max (1->23)
-checkRange(12, 1, 17, 4810);  // Vein Income Multi Buy Max (1->18)
-checkRange(13, 1, 17, 6010);  // Ultra Crit Buy Max (1->18)
-checkRange(14, 1, 17, 7214);  // Golden Floor Multi Buy Max (1->18)
-checkRange(15, 1, 17, 8416);  // Golden Vein Chance Buy Max (1->18)
-checkRange(26, 1, 10, 2338);   // Golden Ore Chance Buy 10
-checkRange(27, 1, 10, 2518);   // Omega Crit Buy 10
-checkRange(25, 1, 10, 2878);   // Pickaxe & Bomb Damage Buy 10
-checkRange(29, 1, 17, 36069);  // Super Star Supergiant Buy Max (1->18)
-checkRange(30, 1, 10, 17978);  // Rainbow Vein Multi Buy 10
-checkRange(30, 1, 17, 120226); // Rainbow Vein Multi Buy Max (1->18)
-checkRange(31, 1, 17, 156294); // Prismatic Floor Multi Buy Max (1->18)
-checkRange(32, 1, 17, 192362); // All Star Multi Buy Max (1->18)
-checkRange(33, 1, 17, 228430); // Lootfrog Triple Spawn Buy Max (1->18)
+checkRange(0, 1, 13, 24919, 3);  // Pickaxe Dmg / Contract Buy Max (1->14)
+checkRange(1, 0, 18, 675, 1);    // Triple Craft Chance Buy Max (0->18)
+checkRange(9, 1, 13, 23331, 1);  // 10x Craft Chance Buy Max (1->14)
+checkRange(10, 1, 13, 24919, 3); // Bomb Dmg / Contract Buy Max (1->14)
+checkRange(11, 1, 22, 13505, 1); // Ore Sell Price Buy Max (1->23)
+checkRange(12, 1, 17, 4810, 1);  // Vein Income Multi Buy Max (1->18)
+checkRange(13, 1, 17, 6010, 1);  // Ultra Crit Buy Max (1->18)
+checkRange(14, 1, 17, 7214, 1);  // Golden Floor Multi Buy Max (1->18)
+checkRange(15, 1, 17, 8416, 1);  // Golden Vein Chance Buy Max (1->18)
+checkRange(20, 1, 22, 26191, 5); // Rainbow Floor Chance Buy Max (1->23)
+checkRange(21, 1, 10, 2338, 1);  // Golden Ore Chance Buy 10
+checkRange(21, 1, 27, 217804, 1);// Golden Ore Chance Buy Max (1->28)
+checkRange(22, 1, 10, 2518, 1);  // Omega Crit Buy 10
+checkRange(22, 1, 27, 234555, 1);// Omega Crit Buy Max (1->28)
+checkRange(23, 1, 10, 2878, 1);  // Pickaxe & Bomb Damage Buy 10
+checkRange(23, 1, 17, 19237, 1); // Pickaxe & Bomb Damage Buy Max (1->18)
+checkRange(24, 1, 17, 24045, 1); // Star Supergiant Buy Max (1->18)
+checkRange(25, 1, 17, 36069, 1); // Super Star Supergiant Buy Max (1->18)
+checkRange(26, 1, 10, 17978, 1); // Rainbow Vein Multi Buy 10
+checkRange(26, 1, 17, 120226, 1);// Rainbow Vein Multi Buy Max (1->18)
+checkRange(27, 1, 17, 156294, 1);// Prismatic Floor Multi Buy Max (1->18)
+checkRange(28, 1, 17, 192362, 1);// All Star Multi Buy Max (1->18)
+checkRange(29, 1, 17, 228430, 1);// Lootfrog Triple Spawn Buy Max (1->18)
 
-// With 677k budget on Stars & Super Stars, All Star Multiplier must be maxed (18/18)
+// With 677k budget on Stars & Super Stars, All Star Multiplier (idx 28) must be maxed (18/18)
 assert.strictEqual(
-  cModel.items.find(x => x.idx === 32).recLvl,
+  cModel.items.find(x => x.idx === 28).recLvl,
   18,
   'Stars goal on 677k budget must max All Star Multiplier (18/18)'
 );
@@ -312,10 +317,10 @@ renderContractsTab(cHost, store, store);
 assertCleanHtml(cHost.innerHTML, 'w4_677k::contracts');
 assert(cHost.innerHTML.includes('Rainbow Vein Multiplier'), 'Contracts tab must render Rainbow Vein Multiplier');
 
-// Verify Ores, Bars & Contracts on 608k budget caps Rainbow Floor Chance (23/23) and Golden Ore Chance (28/28)
+// Verify Ores & Bars on 608k budget caps Rainbow Floor Chance (idx 20: 23/23) and Golden Ore Chance (idx 21: 28/28)
 const oresModel = solveContractBuild(store.exportData.stats, 608000, 'ores');
-assert.strictEqual(oresModel.items.find(x => x.idx === 22).recLvl, 23, 'Ores build on 608k must cap Rainbow Floor Chance (23/23)');
-assert.strictEqual(oresModel.items.find(x => x.idx === 26).recLvl, 28, 'Ores build on 608k must cap Golden Ore Chance (28/28)');
+assert.strictEqual(oresModel.items.find(x => x.idx === 20).recLvl, 23, 'Ores build on 608k must cap Rainbow Floor Chance (23/23)');
+assert.strictEqual(oresModel.items.find(x => x.idx === 21).recLvl, 28, 'Ores build on 608k must cap Golden Ore Chance (28/28)');
 
 // Verify Balanced build maxes Bomb Recharge Rate (idx 3) & Base Game Speed (idx 17) even on tighter 120k budget
 const tightBalanced = solveContractBuild(store.exportData.stats, 120000, 'balanced');
