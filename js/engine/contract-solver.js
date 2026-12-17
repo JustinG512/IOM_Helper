@@ -53,25 +53,33 @@ function getGoalWeight(upg, goalKey, s) {
 
   // Goal-specific emphasis using save stats
   if (goalKey === 'stars') {
-    if ([14, 17, 24, 28, 29, 32, 35].includes(upg.idx)) w += 14;
-    if (upg.idx === 32 && worlds >= 4) w += 8; // All Star Multiplier
+    if ([14, 17, 24, 28, 29, 32, 35].includes(upg.idx)) w += 16;
+    if (upg.idx === 32 && worlds >= 4) w += 10; // All Star Multiplier
   } else if (goalKey === 'veins') {
-    if ([10, 13, 20, 22, 23, 30, 34, 37].includes(upg.idx)) w += 14;
+    if ([10, 12, 13, 15, 18, 20, 22, 23, 30, 31, 34, 37].includes(upg.idx)) w += 14;
     if (upg.idx === 30 && worlds >= 4) w += 10; // Rainbow Vein Multiplier
   } else if (goalKey === 'ores' || goalKey === 'contracts') {
-    if ([1, 6, 7, 8, 12, 15, 18, 22, 26, 31, 36].includes(upg.idx)) w += 14;
-    if ([8, 22, 26].includes(upg.idx)) w += 14; // Ore Sell Price, Rainbow Floor Chance & Golden Ore Chance
+    if ([1, 6, 7, 12, 15, 18, 22, 26, 31, 36].includes(upg.idx)) w += 14;
+    if ([12, 15, 18, 22, 26].includes(upg.idx)) w += 14; // Golden/Rainbow Floor & Golden Ore Chance
     if (upg.idx === 31 && worlds >= 4) w += 8; // Prismatic Floor Multi
+  } else if (goalKey === 'gold') {
+    if ([8, 12, 15, 18, 21, 22, 26, 31].includes(upg.idx)) w += 16;
+    if ([8, 26].includes(upg.idx)) w += 12; // Ore Sell Price & Golden Ore Chance
   } else if (goalKey === 'obelisk') {
     if ([0, 2, 9, 11, 19, 25, 27].includes(upg.idx)) w += 14;
-    if (upg.idx === 25) w += 8; // 1.08x Pickaxe & Bomb Damage
+    if ([0, 25].includes(upg.idx)) w += 10; // Pickaxe Dmg/Contract & 1.08x Pickaxe & Bomb Damage
   } else if (goalKey === 'frogs') {
     if ([3, 13, 16, 30, 33].includes(upg.idx)) w += 14;
     if (upg.idx === 33 && worlds >= 4) w += 10; // Lootfrog Triple Spawn
   } else {
     // Balanced: favor high-impact W1-W4 multipliers
     if (upg.world >= 3) w += 3;
-    if ([3, 12, 13, 15, 16, 17, 25, 28, 29, 30, 31, 32, 33].includes(upg.idx)) w += 6;
+    if ([3, 12, 13, 15, 16, 17, 19, 25, 28, 29, 30, 31, 32, 33].includes(upg.idx)) w += 6;
+  }
+
+  // Secondary farming boost for Bomb Damage (cheap & high-value across all farming modes)
+  if (goalKey !== 'balanced' && !inGoal && (upg.idx === 19 || upg.idx === 25)) {
+    w += 5;
   }
 
   return w;
