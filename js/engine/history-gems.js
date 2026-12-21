@@ -140,21 +140,39 @@ export function computeGemEconomy(s) {
     });
   }
 
-  if (ob >= 64 && (s?.coal_generation_seconds || 90) > 15) {
+  if (worlds >= 3 && (s?.pet_array?.[14] || 0) === 0) {
     sinks.push({
-      priority: 'Medium',
-      name: 'Coal Generator Lv 30 (Drone Infernal Cards)',
-      cost: 1230000,
-      why: 'Unlocks Drone Infernal Cards (with Talos 560) and faster fuel generation.',
+      priority: 'High',
+      name: 'Unlock Butterfly Pet (1,300,000 Gems)',
+      cost: 1300000,
+      why: 'Requires D9T1 or BH12; Butterfly + Skin unlocks Infernal Pet Cards.',
     });
   }
 
-  if (worlds >= 4 && (s?.fishing_legendary_tribute_levels_array?.[10] || 0) < 3) {
+  if (ob >= 64 && (s?.coal_generation_seconds || 90) > 15) {
+    sinks.push({
+      priority: 'Medium',
+      name: 'Coal Generator Lv 22 → 30 (Wiki: 63k / 459k / 284k / 426k)',
+      cost: 1231615,
+      why: 'Lv 22→24: 62.6k • 24→28: 458.9k • 29: 284k • 30: 426k. Unlocks Infernal Drones (with Talos 560).',
+    });
+  }
+
+  if (worlds >= 4 && (s?.fishing_legendary_tribute_levels_array?.[10] || 0) < 2) {
     sinks.push({
       priority: 'High',
-      name: 'Fishing Enhancements & Dock 10–11 Tributes (5th Drone)',
+      name: 'Fishing Enhancements & D10T1 → D11T1 → D11T2 (5th Drone)',
       cost: 1500000,
-      why: 'Blackened Basker T2 unlocks your 5th simultaneous Mining Drone slot.',
+      why: 'Wiki order: Cheese T1 → Basker T1 → Basker T2 (5th Mining Drone + Hades Idol).',
+    });
+  }
+
+  if (worlds >= 4 && (s?.world_4_quest_progress || 0) < 14) {
+    sinks.push({
+      priority: 'Medium',
+      name: 'W4 Ore/Bar Card Gilding & Polychrome Reserve (WQ9 / WQ14)',
+      cost: 800000,
+      why: 'Farm Gems on a full-speed W3 floor to gild Wonderland cards & Poly cards below Simbadium.',
     });
   }
 

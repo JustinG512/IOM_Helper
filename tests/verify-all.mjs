@@ -9,6 +9,7 @@ import { simulateNextObelisk } from '../js/engine/combat-sim.js';
 import { solveDroneLoadouts } from '../js/engine/drone-solver.js';
 import { solveContractBuild, getContractRangeCost, getContractCostReduction, getEffectiveContractCap } from '../js/engine/contract-solver.js';
 import { computeGemEconomy, buildSaveSnapshot, computeProgressDiff } from '../js/engine/history-gems.js';
+import { detectProgressionStage, computeObeliskPierceBreakdown } from '../js/engine/progression-guide.js';
 import { buildRoadmapCards } from '../js/engine/roadmap.js';
 import { TAB_MAP, VALID_TABS } from '../js/tabs/registry.js';
 
@@ -344,4 +345,22 @@ const snapCurr = buildSaveSnapshot({ time: 100.5, stats: { ...store.exportData.s
 const diff = computeProgressDiff(snapCurr, snapPrev);
 assert(diff && Math.abs(diff.elapsedHrs - 12) < 0.01 && diff.dFrogs === 150 && Math.abs(diff.pickaxePct - 100) < 0.01, 'Save history diff must compute elapsed hours and stat deltas');
 
-console.log(`ALL VERIFICATIONS PASSED! (${totalRenders} full tab renders across 0-import + Worlds 1–4 [0..5 drones], Workshop, W4 & Checklists, Gem Income, Save History Diff, Contracts & Wiki math verified)`);
+// 8. Verify v2.8.0 Features: Wiki Progression Stage Advisor, Obelisk Pierce Breakdown & Hide Completed QoL
+const w4Stage = detectProgressionStage({ ...store.exportData.stats, worlds_unlocked: 4, world_4_quest_progress: 1, obelisk_level: 66, prism_fuel_grade: 10 });
+assert.strictEqual(w4Stage.id, 'w4_early', 'W4 WQ1 must detect w4_early progression stage');
+assert(w4Stage.wikiUrl.includes('Guides/Progression_Guide'), 'Progression stage must include Wiki Guide URL');
+
+const ob66Sim = simulateNextObelisk({ ...store.exportData.stats, obelisk_level: 66, worlds_unlocked: 4, pickaxe_damage: 1e33 }, { hamburger: true });
+const pierce = computeObeliskPierceBreakdown({ ...store.exportData.stats, obelisk_level: 66, worlds_unlocked: 4 }, ob66Sim, { hamburger: true });
+assert(pierce && pierce.levers.length >= 1, 'Obelisk pierce breakdown must list actionable Pickaxe Damage levers when behind next Obelisk');
+
+store.updateFilter({ hideCompleted: true, checklistTab: 'w3' });
+const hideHost = makeMockContainer();
+RENDERERS.checklists(hideHost, store, store);
+assertCleanHtml(hideHost.innerHTML, 'w4::checklists_hide_completed');
+store.importManualChecks({ w3_gen30: true });
+assert.strictEqual(store.manualChecks.w3_gen30, true, 'importManualChecks must restore backup');
+store.resetManualChecks();
+assert.strictEqual(Object.keys(store.manualChecks).length, 0, 'resetManualChecks must clear manual checks');
+
+console.log(`ALL VERIFICATIONS PASSED! (${totalRenders} full tab renders across 0-import + Worlds 1–4 [0..5 drones], Wiki Progression Advisor, W4 Playbook, Pierce Breakdown, Hide Completed, Workshop, Checklists, Gem Income, Save History Diff & Contracts verified)`);

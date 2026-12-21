@@ -3,7 +3,7 @@ import { UI } from '../data/ui-sprites.js';
 import { DOCKS } from '../data/fishing.js';
 import { fmt, getWorldsUnlocked } from '../engine/format.js';
 
-export function renderFishingTab(container, state) {
+export function renderFishingTab(container, state, store) {
   const s = state.exportData.stats || {};
   const worlds = getWorldsUnlocked(s);
   const ob = s.obelisk_level || 0;
@@ -23,8 +23,12 @@ export function renderFishingTab(container, state) {
             <img class="pixel" src="${UI.btnFishing}" alt="" />
             <span>Fishing Docks & Tributes (1–11)</span>
           </div>
-          <div class="box-meta">
+          <div class="box-meta" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
             ${state.hasSave ? `
+              <label style="display:inline-flex;align-items:center;gap:5px;font-size:0.72rem;color:var(--text-muted);cursor:pointer;">
+                <input type="checkbox" id="chk-fishing-hide" ${state.hideCompleted ? 'checked' : ''} />
+                <span>Hide T2 Done</span>
+              </label>
               <span>Rod Power: <strong>${fmt(s.fishing_rod_power)}</strong></span>
               <span>Fish Drones: <strong>${s.fishing_drone_capacity || 0} (${fmt(totalDronePwr)} Pwr)</strong></span>
               <span>T2 Tributes: <strong>${tribs.filter(x => x >= 3).length}/11</strong></span>
@@ -33,7 +37,7 @@ export function renderFishingTab(container, state) {
         </div>
         <div class="box-body">
           <div class="docks-grid" id="docks-grid">
-            ${DOCKS.map(d => {
+            ${DOCKS.filter(d => !(state.hasSave && state.hideCompleted && (tribs[d.idx] || 0) >= 3)).map(d => {
               const lCard = legCards[d.idx] || 0;
               const tLvl = tribs[d.idx] || 0;
               const tribGated = state.hasSave && (d.tribWorld > worlds || ob < 37);
@@ -86,4 +90,8 @@ export function renderFishingTab(container, state) {
       </section>
     </div>
   `;
+
+  container.querySelector('#chk-fishing-hide')?.addEventListener('change', e => {
+    store.updateFilter({ hideCompleted: !!e.target.checked });
+  });
 }

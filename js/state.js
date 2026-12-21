@@ -51,6 +51,7 @@ function savePrefs(storeObj) {
     contractWorldFilter: storeObj.contractWorldFilter,
     contractPoints: storeObj.contractPoints,
     checklistTab: storeObj.checklistTab,
+    hideCompleted: !!storeObj.hideCompleted,
   });
 }
 
@@ -69,6 +70,7 @@ function createDefaultFilters(stats, hasSave = false, savedPrefs = {}) {
     contractWorldFilter: savedPrefs.contractWorldFilter || 'all',
     contractPoints: typeof savedPrefs.contractPoints === 'number' ? savedPrefs.contractPoints : null,
     checklistTab: savedPrefs.checklistTab || 'w4',
+    hideCompleted: !!savedPrefs.hideCompleted,
     statQuery: '',
     pendingLoadoutId: null,
   };
@@ -124,7 +126,7 @@ export const store = {
 
   updateFilter(patch) {
     Object.assign(this, patch);
-    if ('playMode' in patch || 'contractGoal' in patch || 'contractWorldFilter' in patch || 'contractPoints' in patch || 'checklistTab' in patch) {
+    if ('playMode' in patch || 'contractGoal' in patch || 'contractWorldFilter' in patch || 'contractPoints' in patch || 'checklistTab' in patch || 'hideCompleted' in patch) {
       savePrefs(this);
     }
     this.notify('tab');
@@ -136,6 +138,23 @@ export const store = {
       [checkId]: !this.manualChecks[checkId],
     };
     saveJsonKey(CHECKS_KEY, this.manualChecks);
+    this.notify('tab');
+  },
+
+  importManualChecks(obj) {
+    if (!obj || typeof obj !== 'object') return;
+    const clean = {};
+    for (const [k, v] of Object.entries(obj)) {
+      if (v) clean[k] = true;
+    }
+    this.manualChecks = clean;
+    saveJsonKey(CHECKS_KEY, this.manualChecks);
+    this.notify('tab');
+  },
+
+  resetManualChecks() {
+    this.manualChecks = {};
+    saveJsonKey(CHECKS_KEY, {});
     this.notify('tab');
   },
 

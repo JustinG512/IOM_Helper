@@ -21,7 +21,14 @@ export function renderConstructTab(container, state, store) {
   const w1Plat = [0,1,2,3,4,5,6,7,8].filter(i => (s[`statue_${i}_set1`] || 0) === 3).length;
   const w3Plat = [0,1,2,3,4,5,6,7,8].filter(i => (s[`statue_${i}_set2`] || 0) === 3).length;
   const w4Built = [0,1,2,3,4,5,6,7,8].filter(i => (s[`statue_${i}_set3`] || 0) >= 1).length;
-  const filtered = STATUE_DEFS.filter(st => state.statueFilter === 'all' || String(st.world) === state.statueFilter);
+  const filtered = STATUE_DEFS.filter(st => {
+    if (state.statueFilter !== 'all' && String(st.world) !== state.statueFilter) return false;
+    if (state.hasSave && state.hideCompleted) {
+      const cur = s[`statue_${st.idx}_set${st.set}`] || 0;
+      if (cur >= 3) return false;
+    }
+    return true;
+  });
 
   const vRes = s.vein_researched_array ?? -1;
   const v2x = s.vein_2x_spawn_array ?? -1;
@@ -61,6 +68,10 @@ export function renderConstructTab(container, state, store) {
           </div>
           <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
             ${state.hasSave ? `
+              <label style="display:inline-flex;align-items:center;gap:5px;font-size:0.72rem;color:var(--text-muted);cursor:pointer;">
+                <input type="checkbox" id="chk-statues-hide" ${state.hideCompleted ? 'checked' : ''} />
+                <span>Hide Maxed</span>
+              </label>
               <div class="box-meta">
                 <span>W1 Plat: <strong>${w1Plat}/9</strong></span>
                 <span>W3 Plat: <strong>${w3Plat}/9</strong></span>
@@ -150,6 +161,10 @@ export function renderConstructTab(container, state, store) {
       </section>
     </div>
   `;
+
+  container.querySelector('#chk-statues-hide')?.addEventListener('change', e => {
+    store.updateFilter({ hideCompleted: !!e.target.checked });
+  });
 
   container.querySelectorAll('#statue-tabs .seg-btn').forEach(b => {
     b.addEventListener('click', () => store.updateFilter({ statueFilter: b.getAttribute('data-st') }));

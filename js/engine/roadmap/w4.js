@@ -7,6 +7,7 @@ import { SKILLS } from '../../data/skills.js';
 import { DIVINE_CHALLENGES, W4_QUESTS } from '../../data/challenges.js';
 import { fmt } from '../format.js';
 import { getObeliskStats } from '../combat-sim.js';
+import { getW4QuestTip, getW4SpeedPenalty } from '../progression-guide.js';
 
 function hasSkill(skArr, id) {
   return (skArr?.[id] || 0) >= 1;
@@ -84,23 +85,47 @@ export function buildWorld4Roadmap(ctx) {
   }
 
   if (nextWq) {
+    const wqTip = getW4QuestTip(nextWq.q, s);
+    const penalty = getW4SpeedPenalty(wq);
+    const recFloor = wq < 5 ? 'W4 F103–108 (Wonderland)' : (wq < 16 ? 'W4 F115 (Eridanus Locked)' : 'W4 F115 / F121+');
     recs.unshift({
       blocked: false,
       priority: 'now-critical',
-      cat: `Unblocked • World 4 Quest #${nextWq.q}/30`,
+      cat: `Unblocked • World 4 Quest #${nextWq.q}/30 (-${penalty}% Speed)`,
       title: `Complete WQ${nextWq.q}: ${nextWq.task}`,
       img: nextWq.img || UI.w4Monument,
       loadoutId: 'w4home',
-      droneFloor: 'W4 F115',
+      droneFloor: recFloor,
       drones: P.w4home,
       prereqs: [
         { label: 'World 4 Unlocked', met: true },
-        { label: `WQ ${wq}/30`, met: false },
+        { label: `WQ ${wq}/30 (-${penalty}% Speed)`, met: false },
       ],
       why: `Advances World 4 progression and grants: <strong>${nextWq.reward}</strong>.`,
-      how: '<strong>Strategy:</strong> Farm W4 ores/veins on Floor 115 (or 121+ once one-shotting) with Chain + Veinseeker + Void + Prism; drop back to W3 when farming pure Gems.',
+      how: `<strong>Wiki Strategy:</strong> ${wqTip}`,
       tag: `WQ ${wq}/30`,
-      url: 'https://shminer.miraheze.org/wiki/Floors#World_Quests',
+      url: 'https://shminer.miraheze.org/wiki/Guides/Progression_Guide#The_World_Quests,_part_1',
+    });
+  }
+
+  if ((s?.prism_fuel_grade || 0) < 20 && wq < 14) {
+    recs.push({
+      blocked: false,
+      priority: 'now-high',
+      cat: 'World 4 Prep • Prism Drone Grade',
+      title: `Level Prism Drone Grade in W3 (Grade ${s?.prism_fuel_grade || 0} → 20+)`,
+      img: DRONES[9]?.img || UI.btnDrones,
+      loadoutId: 'w3gems',
+      droneFloor: 'W3 Full Speed Floor',
+      drones: P.gems,
+      prereqs: [
+        { label: 'Prism Drone Unlocked', met: true },
+        { label: `Prism Grade ${s?.prism_fuel_grade || 0}/20+`, met: false },
+      ],
+      why: 'Wiki advises leveling Prism near max grade before heavy W4 ore grinding — W3 drone XP/shards are faster until W4 speed debuff hits -40% (WQ12).',
+      how: '<strong>Strategy:</strong> Drop back to a full-speed W3 floor when farming Gems/Stars/Frogs and keep Prism fueled alongside your farming drones.',
+      tag: `Prism Grd ${s?.prism_fuel_grade || 0}`,
+      url: 'https://shminer.miraheze.org/wiki/Guides/Progression_Guide#General_Early_Advice',
     });
   }
 

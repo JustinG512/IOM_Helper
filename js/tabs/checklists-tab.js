@@ -6,17 +6,7 @@ import { IDOLS } from '../data/archaeology.js';
 import { WORKSHOP_UPGRADES } from '../data/workshop.js';
 import { W3_CHECKLIST_SECTIONS, W4_PREP_SECTIONS } from '../data/checklists.js';
 import { getWorldsUnlocked, escHtml } from '../engine/format.js';
-
-function getW4SpeedPenalty(wq) {
-  let penalty = 80;
-  if (wq >= 1) penalty -= 10;
-  if (wq >= 4) penalty -= 10;
-  if (wq >= 7) penalty -= 10;
-  if (wq >= 12) penalty -= 10;
-  if (wq >= 15) penalty -= 10;
-  if (wq >= 23) penalty -= 10;
-  return penalty;
-}
+import { getW4QuestTip, getW4SpeedPenalty } from '../engine/progression-guide.js';
 
 function renderWorld4Tracker(s, hasSave, store) {
   const ob = s.obelisk_level || 0;
@@ -91,7 +81,7 @@ function renderWorld4Tracker(s, hasSave, store) {
       <div class="card-head">
         <div>
           <div class="card-title"><img class="pixel" src="${UI.w4Monument}" alt="" />Next World 4 Quests (${wq} / 30 Complete)</div>
-          <div class="card-sub">Speed-debuff quests (Q1, Q4, Q7, Q12, Q15, Q23) are your #1 priority in early World 4.</div>
+          <div class="card-sub">Next Tip (WQ${wq + 1}): ${escHtml(getW4QuestTip(wq + 1, s))}</div>
         </div>
         <button class="btn btn-quiet" data-jump-tab="challenges" type="button">View All 30 Quests →</button>
       </div>
@@ -180,7 +170,7 @@ function renderWorld4Tracker(s, hasSave, store) {
   `;
 }
 
-function renderChecklistSections(sections, s, hasSave, manualChecks) {
+function renderChecklistSections(sections, s, hasSave, manualChecks, hideCompleted = false) {
   let totalItems = 0;
   let totalDone = 0;
   let autoDoneCount = 0;
@@ -199,7 +189,8 @@ function renderChecklistSections(sections, s, hasSave, manualChecks) {
       if (isAuto) autoDoneCount++;
       return { ...item, isAuto, isManual, done };
     });
-    return { ...sec, rows, secDone };
+    const visibleRows = hideCompleted ? rows.filter(r => !r.done) : rows;
+    return { ...sec, rows, visibleRows, secDone };
   });
 
   const pct = totalItems > 0 ? Math.round((totalDone / totalItems) * 100) : 0;
@@ -228,7 +219,20 @@ function renderChecklistSections(sections, s, hasSave, manualChecks) {
       </div>
     </div>
 
-    ${evaluated.map(sec => `
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+      <label style="display:inline-flex;align-items:center;gap:6px;font-size:0.76rem;color:var(--text-muted);cursor:pointer;">
+        <input type="checkbox" id="chk-hide-completed" ${hideCompleted ? 'checked' : ''} />
+        <span>Hide Completed (${totalDone})</span>
+      </label>
+      <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+        <button class="btn btn-quiet" id="btn-export-checks" type="button" style="font-size:0.72rem;">Copy Backup</button>
+        <button class="btn btn-quiet" id="btn-import-checks" type="button" style="font-size:0.72rem;">Restore Backup</button>
+        <button class="btn btn-quiet" id="btn-reset-checks" type="button" style="font-size:0.72rem;">Reset Manual</button>
+        <span id="checks-backup-msg" style="font-size:0.72rem;color:var(--green);"></span>
+      </div>
+    </div>
+
+    ${evaluated.filter(sec => sec.visibleRows.length > 0).map(sec => `
       <div class="card">
         <div class="card-head">
           <div>
@@ -247,7 +251,7 @@ function renderChecklistSections(sections, s, hasSave, manualChecks) {
               </tr>
             </thead>
             <tbody>
-              ${sec.rows.map(r => `
+              ${sec.visibleRows.map(r => `
                 <tr class="${r.done ? 'row-done' : ''}" data-check-row="${r.id}" style="cursor:pointer;">
                   <td>
                     ${r.isAuto
@@ -281,9 +285,9 @@ export function renderChecklistsTab(container, state, store) {
   if (activeSub === 'w4') {
     bodyHtml = renderWorld4Tracker(s, hasSave, store);
   } else if (activeSub === 'w3') {
-    bodyHtml = renderChecklistSections(W3_CHECKLIST_SECTIONS, s, hasSave, state.manualChecks || {});
+    bodyHtml = renderChecklistSections(W3_CHECKLIST_SECTIONS, s, hasSave, state.manualChecks || {}, !!state.hideCompleted);
   } else {
-    bodyHtml = renderChecklistSections(W4_PREP_SECTIONS, s, hasSave, state.manualChecks || {});
+    bodyHtml = renderChecklistSections(W4_PREP_SECTIONS, s, hasSave, state.manualChecks || {}, !!state.hideCompleted);
   }
 
   container.innerHTML = `
@@ -314,6 +318,43 @@ export function renderChecklistsTab(container, state, store) {
       e.stopPropagation();
       store.toggleManualCheck(cb.getAttribute('data-check-id'));
     });
+  });
+
+  container.querySelector('#chk-hide-completed')?.addEventListener('change', e => {
+    store.updateFilter({ hideCompleted: !!e.target.checked });
+  });
+
+  container.querySelector('#btn-export-checks')?.addEventListener('click', async () => {
+    const json = JSON.stringify(state.manualChecks || {});
+    const msgEl = container.querySelector('#checks-backup-msg');
+    try {
+      await navigator.clipboard.writeText(json);
+      if (msgEl) msgEl.textContent = 'Backup copied to clipboard!';
+    } catch (e) {
+      if (typeof window !== 'undefined' && window.prompt) {
+        window.prompt('Copy your checklist backup JSON:', json);
+      }
+    }
+  });
+
+  container.querySelector('#btn-import-checks')?.addEventListener('click', () => {
+    if (typeof window === 'undefined' || !window.prompt) return;
+    const raw = window.prompt('Paste your checklist backup JSON:');
+    if (!raw) return;
+    try {
+      const parsed = JSON.parse(raw);
+      store.importManualChecks(parsed);
+    } catch (err) {
+      const msgEl = container.querySelector('#checks-backup-msg');
+      if (msgEl) {
+        msgEl.textContent = 'Invalid backup JSON.';
+        msgEl.style.color = 'var(--red)';
+      }
+    }
+  });
+
+  container.querySelector('#btn-reset-checks')?.addEventListener('click', () => {
+    store.resetManualChecks();
   });
 
   container.querySelectorAll('[data-check-row]').forEach(row => {

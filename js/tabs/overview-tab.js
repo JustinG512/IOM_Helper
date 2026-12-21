@@ -11,6 +11,7 @@ import { fmt, arrSum, getDroneSlotCount, formatExportTimestamp } from '../engine
 import { simulateNextObelisk } from '../engine/combat-sim.js';
 import { buildGateSequence, buildMonumentReadiness } from '../engine/gate-sequence.js';
 import { buildRoadmapCards } from '../engine/roadmap.js';
+import { detectProgressionStage, computeObeliskPierceBreakdown } from '../engine/progression-guide.js';
 import { renderMiniDroneStrip } from './drone-strip.js';
 import { TAB_REGISTRY } from './registry.js';
 
@@ -151,6 +152,8 @@ export function renderOverviewTab(container, state, store) {
   const sim = simulateNextObelisk(s, state.activeBuffs);
   const { ob, nextOb, worlds, obGate, boss } = sim;
   const droneCount = getDroneSlotCount(s);
+  const stageGuide = detectProgressionStage(s);
+  const piercePlan = computeObeliskPierceBreakdown(s, sim, state.activeBuffs);
 
   const designIdx = (Math.max(1, nextOb) - 1) % 15;
   const obSprite = OBELISKS[designIdx]?.img || UI.btnObelisk;
@@ -313,6 +316,50 @@ export function renderOverviewTab(container, state, store) {
               <button class="buff-chip ${state.activeBuffs.foods ? 'active' : ''}" data-buff="foods" type="button">
                 <img class="pixel" src="${ITEMS.find(i => i.idx === 1).img}" alt="" /> Foods${sim.expFoodsActive ? ' • active' : ''}
               </button>
+            </div>
+            ${piercePlan && piercePlan.levers.length ? `
+              <div style="margin-top:8px;padding-top:8px;border-top:1px solid var(--border);font-size:0.73rem;">
+                <div style="color:var(--text-muted);margin-bottom:4px;">
+                  <strong>How to beat OB${nextOb}:</strong> ${piercePlan.gapLabel}
+                </div>
+                <div style="display:flex;flex-wrap:wrap;gap:5px;">
+                  ${piercePlan.levers.map(lv => lv.tab
+                    ? `<button class="btn btn-quiet" style="font-size:0.7rem;padding:2px 7px;" data-goto-tab="${lv.tab}" type="button" title="${lv.gain}">${lv.name} →</button>`
+                    : `<span class="tag tag-amber" style="font-size:0.7rem;">${lv.name} (${lv.gain})</span>`
+                  ).join('')}
+                </div>
+              </div>
+            ` : ''}
+          </div>
+        </div>
+      </section>
+
+      <!-- 1B. WIKI PROGRESSION STAGE ADVISOR -->
+      <section class="box">
+        <div class="box-head">
+          <div class="box-title">
+            <img class="pixel" src="${worlds >= 4 ? UI.w4Monument : UI.btnChallenges}" alt="" />
+            <span>Progression Guide: ${stageGuide.title}</span>
+          </div>
+          <div class="box-meta" style="display:flex;align-items:center;gap:8px;">
+            <span class="tag tag-amber">${stageGuide.badge}</span>
+            <a class="btn btn-quiet" href="${stageGuide.wikiUrl}" target="_blank" rel="noopener" style="font-size:0.72rem;padding:2px 8px;text-decoration:none;">Wiki Guide ↗</a>
+          </div>
+        </div>
+        <div class="box-body" style="display:flex;flex-direction:column;gap:8px;font-size:0.78rem;">
+          <div style="color:var(--text-muted);line-height:1.4;">${stageGuide.summary}</div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;">
+            <div style="background:var(--bg-inset);border:1px solid var(--border);border-radius:2px;padding:8px 10px;">
+              <div style="font-weight:700;color:var(--green);font-size:0.72rem;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:4px;">Focus Right Now</div>
+              <ul style="margin:0;padding-left:16px;display:flex;flex-direction:column;gap:3px;color:var(--text);">
+                ${stageGuide.focusNow.map(t => `<li>${t}</li>`).join('')}
+              </ul>
+            </div>
+            <div style="background:var(--bg-inset);border:1px solid var(--border);border-radius:2px;padding:8px 10px;">
+              <div style="font-weight:700;color:var(--amber);font-size:0.72rem;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:4px;">Watch Out / Don't Waste Time</div>
+              <ul style="margin:0;padding-left:16px;display:flex;flex-direction:column;gap:3px;color:var(--text-muted);">
+                ${stageGuide.avoidOrWatch.map(t => `<li>${t}</li>`).join('')}
+              </ul>
             </div>
           </div>
         </div>
