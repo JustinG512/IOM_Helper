@@ -3,6 +3,7 @@ import { EMPTY_EXPORT, SAMPLE_SAVES } from './data/sample-saves.js';
 import { extractJsonPayload } from './engine/format.js';
 import { detectActiveBuffsFromExport } from './engine/combat-sim.js';
 import { buildSaveSnapshot } from './engine/history-gems.js';
+import { estimateSpentContractPoints } from './engine/contract-solver.js';
 import { VALID_TABS } from './tabs/registry.js';
 
 export { VALID_TABS };
@@ -211,11 +212,25 @@ export const store = {
   },
 
   applyNewExport(statsObj, opts = {}) {
+    const prevSpent = this.hasSave ? estimateSpentContractPoints(this.exportData?.stats || {}) : 0;
+    const prevTotal = this.hasSave
+      ? (this.contractPoints !== null && this.contractPoints !== undefined
+        ? this.contractPoints
+        : (prevSpent + (this.contractUnspent || 0)))
+      : 0;
+    const newSpent = estimateSpentContractPoints(statsObj.stats || {});
+
     this.hasSave = true;
     this.exportData = statsObj;
     this.activePresetKey = opts.presetKey || 'user';
     // Reset all filters cleanly on new paste/preset
     Object.assign(this, createDefaultFilters(statsObj.stats || {}, true, {}));
+
+    // Carry over remaining unspent points if staying in the same prestige (not reset)
+    if (opts.persist && prevTotal > newSpent && newSpent >= prevSpent * 0.5 && newSpent > 0) {
+      this.contractUnspent = prevTotal - newSpent;
+      this.contractPoints = prevTotal;
+    }
 
     if (opts.persist) {
       const snap = buildSaveSnapshot(statsObj);
