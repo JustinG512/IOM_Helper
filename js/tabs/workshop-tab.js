@@ -54,7 +54,7 @@ export function renderWorkshopTab(container, state, store) {
         ` : ''}
 
         <div class="data-table-wrap">
-          <table class="data-table">
+          <table class="data-table sticky-head">
             <thead>
               <tr>
                 <th>Upgrade</th>

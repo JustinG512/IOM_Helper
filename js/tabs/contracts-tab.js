@@ -106,7 +106,7 @@ export function renderContractsTab(container, state, store) {
         </div>
 
         <div class="data-table-wrap">
-          <table class="data-table">
+          <table class="data-table sticky-head">
             <thead>
               <tr>
                 <th>Upgrade (In-Game Order)</th>

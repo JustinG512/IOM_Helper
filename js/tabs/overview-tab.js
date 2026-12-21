@@ -334,9 +334,9 @@ export function renderOverviewTab(container, state, store) {
         </div>
       </section>
 
-      <!-- 1B. WIKI PROGRESSION STAGE ADVISOR -->
-      <section class="box">
-        <div class="box-head">
+      <!-- 1B. WIKI PROGRESSION STAGE ADVISOR (COLLAPSIBLE) -->
+      <details class="box guide-details" open>
+        <summary class="box-head" style="cursor:pointer;list-style:none;">
           <div class="box-title">
             <img class="pixel" src="${worlds >= 4 ? UI.w4Monument : UI.btnChallenges}" alt="" />
             <span>Progression Guide: ${stageGuide.title}</span>
@@ -345,25 +345,25 @@ export function renderOverviewTab(container, state, store) {
             <span class="tag tag-amber">${stageGuide.badge}</span>
             <a class="btn btn-quiet" href="${stageGuide.wikiUrl}" target="_blank" rel="noopener" style="font-size:0.72rem;padding:2px 8px;text-decoration:none;">Wiki Guide ↗</a>
           </div>
-        </div>
-        <div class="box-body" style="display:flex;flex-direction:column;gap:8px;font-size:0.78rem;">
-          <div style="color:var(--text-muted);line-height:1.4;">${stageGuide.summary}</div>
+        </summary>
+        <div class="box-body" style="display:flex;flex-direction:column;gap:8px;font-size:0.77rem;">
+          <div style="color:var(--text-muted);line-height:1.38;">${stageGuide.summary}</div>
           <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;">
-            <div style="background:var(--bg-inset);border:1px solid var(--border);border-radius:2px;padding:8px 10px;">
-              <div style="font-weight:700;color:var(--green);font-size:0.72rem;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:4px;">Focus Right Now</div>
+            <div style="background:var(--bg-inset);border:1px solid var(--border);border-radius:2px;padding:7px 10px;">
+              <div style="font-weight:700;color:var(--green);font-size:0.71rem;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:4px;">Focus Right Now</div>
               <ul style="margin:0;padding-left:16px;display:flex;flex-direction:column;gap:3px;color:var(--text);">
                 ${stageGuide.focusNow.map(t => `<li>${t}</li>`).join('')}
               </ul>
             </div>
-            <div style="background:var(--bg-inset);border:1px solid var(--border);border-radius:2px;padding:8px 10px;">
-              <div style="font-weight:700;color:var(--amber);font-size:0.72rem;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:4px;">Watch Out / Don't Waste Time</div>
+            <div style="background:var(--bg-inset);border:1px solid var(--border);border-radius:2px;padding:7px 10px;">
+              <div style="font-weight:700;color:var(--amber);font-size:0.71rem;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:4px;">Watch Out / Don't Waste Time</div>
               <ul style="margin:0;padding-left:16px;display:flex;flex-direction:column;gap:3px;color:var(--text-muted);">
                 ${stageGuide.avoidOrWatch.map(t => `<li>${t}</li>`).join('')}
               </ul>
             </div>
           </div>
         </div>
-      </section>
+      </details>
 
       <!-- 2. TWO-COLUMN PROGRESSION WORKSPACE: GATE CHECKLIST + TO-DO LIST -->
       <section class="overview-workspace">
@@ -510,7 +510,7 @@ function buildSystemsSummary(s, worlds, droneCount) {
 
   const systems = [
     { name: 'Obelisks', tab: 'challenges', icon: UI.btnObelisk, cur: s.obelisk_level || 0, max: 75, sub: `OB ${s.obelisk_level || 0}/75` },
-    { name: 'Worlds & Quests', tab: 'construct', icon: UI.w4Monument, cur: worlds * 10 + (s.world_4_quest_progress || 0), max: 70, sub: `World ${worlds}/4 • WQ ${s.world_4_quest_progress || 0}/30` },
+    { name: 'Worlds & Quests', tab: worlds >= 4 ? 'checklists' : 'construct', icon: UI.w4Monument, cur: worlds * 10 + (s.world_4_quest_progress || 0), max: 70, sub: `World ${worlds}/4 • WQ ${s.world_4_quest_progress || 0}/30` },
     { name: 'Statues', tab: 'construct', icon: UI.statueIcon, cur: statuePts, max: 72, sub: `${statuePts}/72 Tiers` },
     { name: 'Contracts', tab: 'contracts', icon: UI.btnContracts, cur: (s.contracts_array || []).filter(x => x > 0).length, max: 34, sub: `${(s.contracts_array || []).filter(x => x > 0).length}/34 Active • Cap +${s.contract_cap_increase || 0}` },
     { name: 'Veins & 2x', tab: 'construct', icon: VEINS[15].img, cur: veinPts, max: 42, sub: `${veinPts}/42 Researched` },
@@ -521,7 +521,7 @@ function buildSystemsSummary(s, worlds, droneCount) {
     { name: 'Fishing & Tribs', tab: 'fishing', icon: UI.btnFishing, cur: fishPts, max: maxFishPts, sub: `${(s.fishing_legendary_tribute_levels_array || []).filter(x => x >= 3).length}/11 T2 Tribs` },
     { name: 'Archaeology', tab: 'arch', icon: UI.btnArch, cur: idolDiscovered, max: 37, sub: `${idolDiscovered}/37 Idols` },
     { name: 'Challenges', tab: 'challenges', icon: UI.btnChallenges, cur: chalPts, max: 84, sub: `DC ${(s.challenge_upgrades_array || []).slice(27).filter(x => x > 0).length}/25` },
-    { name: 'Store & Wkshp', tab: 'stats', icon: UI.btnWorkshop, cur: gemPts + wkPts, max: 106 + 1120, sub: `Gem ${gemPts}/106 • Wk ${wkPts}` },
+    { name: 'Workshop & Store', tab: 'workshop', icon: UI.btnWorkshop, cur: gemPts + wkPts, max: 106 + 1120, sub: `Wk ${wkPts} • Gem ${gemPts}/106` },
   ];
 
   const avgPct = ((systems.reduce((a, x) => a + Math.min(1, x.cur / x.max), 0) / systems.length) * 100).toFixed(1);

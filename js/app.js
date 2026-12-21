@@ -5,14 +5,32 @@ import { SKILLS } from './data/skills.js';
 import { store } from './state.js';
 import { getWorldsUnlocked, getDroneSlotCount } from './engine/format.js';
 import { buildRoadmapCards } from './engine/roadmap.js';
-import { TAB_REGISTRY, TAB_MAP, VALID_TABS } from './tabs/registry.js';
+import { TAB_GROUPS, TAB_REGISTRY, TAB_MAP, VALID_TABS } from './tabs/registry.js';
 
-export const APP_VERSION = 'v2.8.0';
+export const APP_VERSION = 'v2.9.0';
+
+let toastTimer = null;
+function showToast(msg, isError = false) {
+  if (typeof document === 'undefined') return;
+  let el = document.getElementById('app-toast');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'app-toast';
+    el.className = 'app-toast';
+    document.body.appendChild(el);
+  }
+  el.textContent = msg;
+  el.classList.toggle('is-error', !!isError);
+  el.classList.add('show');
+  if (toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+}
 
 export function initApp() {
   document.getElementById('brand-logo').src = UI.logo;
   const verEl = document.getElementById('app-version');
   if (verEl) verEl.textContent = APP_VERSION;
+  if (typeof window !== 'undefined') window.__iomToast = showToast;
 
   const drawer = document.getElementById('import-drawer');
   const exportInputEl = document.getElementById('export-input');
@@ -70,12 +88,14 @@ export function initApp() {
 
   function handleRawPaste(rawText) {
     try {
-      store.parseAndApplyRawJson(rawText);
+      const loaded = store.parseAndApplyRawJson(rawText);
       drawer.classList.remove('open');
+      showToast(`Loaded World ${getWorldsUnlocked(loaded.stats)} • Obelisk ${loaded.stats.obelisk_level}`);
       if (typeof window.scrollTo === 'function') {
         try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) {}
       }
     } catch (err) {
+      showToast('Invalid ExportStats JSON', true);
       statusEl.textContent = 'Invalid JSON: ' + err.message;
       statusEl.style.color = 'var(--red)';
       const zeroStatus = document.getElementById('zero-import-status');
@@ -176,13 +196,20 @@ export function initApp() {
       skills: buyableSkills > 0 ? buyableSkills : null,
     };
 
-    sidebarNavEl.innerHTML = TAB_REGISTRY.map(t => `
-      <button class="nav-item ${state.activeTab === t.id ? 'active' : ''}" data-tab="${t.id}" type="button">
-        <img class="pixel" src="${t.icon}" alt="" />
-        <span>${t.label}</span>
-        ${counts[t.id] !== undefined && counts[t.id] !== null ? `<span class="nav-count">${counts[t.id]}</span>` : ''}
-      </button>
-    `).join('');
+    sidebarNavEl.innerHTML = TAB_GROUPS.map(grp => {
+      const items = TAB_REGISTRY.filter(t => t.group === grp.id);
+      if (!items.length) return '';
+      return `
+        <div class="nav-group-label">${grp.label}</div>
+        ${items.map(t => `
+          <button class="nav-item ${state.activeTab === t.id ? 'active' : ''}" data-tab="${t.id}" type="button">
+            <img class="pixel" src="${t.icon}" alt="" />
+            <span>${t.label}</span>
+            ${counts[t.id] !== undefined && counts[t.id] !== null ? `<span class="nav-count">${counts[t.id]}</span>` : ''}
+          </button>
+        `).join('')}
+      `;
+    }).join('');
 
     sidebarNavEl.querySelectorAll('[data-tab]').forEach(btn => {
       btn.addEventListener('click', () => store.setTab(btn.getAttribute('data-tab')));

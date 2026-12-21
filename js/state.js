@@ -3,27 +3,14 @@ import { EMPTY_EXPORT, SAMPLE_SAVES } from './data/sample-saves.js';
 import { extractJsonPayload } from './engine/format.js';
 import { detectActiveBuffsFromExport } from './engine/combat-sim.js';
 import { buildSaveSnapshot } from './engine/history-gems.js';
+import { VALID_TABS } from './tabs/registry.js';
+
+export { VALID_TABS };
 
 const STORAGE_KEY = 'iom_helper_user_save_v1';
 const PREFS_KEY = 'iom_helper_prefs_v1';
 const HISTORY_KEY = 'iom_helper_history_v1';
 const CHECKS_KEY = 'iom_helper_checks_v1';
-
-export const VALID_TABS = [
-  'overview',
-  'drones',
-  'construct',
-  'workshop',
-  'contracts',
-  'pets',
-  'stargazing',
-  'fishing',
-  'arch',
-  'skills',
-  'challenges',
-  'checklists',
-  'stats',
-];
 
 function loadJsonKey(key, fallback) {
   try {
