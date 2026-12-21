@@ -52,12 +52,13 @@ export function renderContractsTab(container, state, store) {
           <div style="display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap;">
             <div style="display:flex;flex-direction:column;gap:4px;">
               <label for="contract-pts-input" style="font-size:0.72rem;font-weight:600;color:var(--text-muted);">
-                Available Contract Points
+                Available Contract Points <span style="font-weight:400;color:var(--text-dim);">(JSON only exports spent levels, not unspent bank)</span>
               </label>
-              <div style="display:flex;align-items:center;gap:6px;">
-                <input id="contract-pts-input" type="text" class="search-input mono" style="min-width:130px;" value="${activeBudget}" placeholder="e.g. 677k" />
+              <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                <input id="contract-pts-input" type="text" class="search-input mono" style="width:120px;" value="${activeBudget}" placeholder="Total e.g. 677k" title="Total Contract Points available (Spent + Unspent)" />
+                ${state.hasSave ? `<input id="contract-unspent-input" type="text" class="search-input mono" style="width:115px;" value="" placeholder="+ Unspent" title="Enter unspent points shown in-game to add to Save Est (${fmt(estSpent, 0)})" />` : ''}
                 <button class="btn btn-primary" id="btn-apply-cpts" type="button">Apply</button>
-                ${state.hasSave && estSpent > 0 ? `<button class="btn btn-quiet" id="btn-reset-cpts" type="button" title="Reset to points estimated from save's contracts_array">Save Est (${fmt(estSpent, 0)})</button>` : ''}
+                ${state.hasSave && estSpent > 0 ? `<button class="btn btn-quiet" id="btn-reset-cpts" type="button" title="Reset to points spent in current save's contracts_array">Save Est (${fmt(estSpent, 0)})</button>` : ''}
               </div>
             </div>
 
@@ -201,7 +202,14 @@ export function renderContractsTab(container, state, store) {
   `;
 
   const ptsInput = container.querySelector('#contract-pts-input');
-  const readPts = () => parsePointsInput(ptsInput ? ptsInput.value : activeBudget);
+  const unspentInput = container.querySelector('#contract-unspent-input');
+  const readPts = () => {
+    const unspentRaw = unspentInput ? unspentInput.value.trim() : '';
+    if (unspentRaw) {
+      return estSpent + parsePointsInput(unspentRaw);
+    }
+    return parsePointsInput(ptsInput ? ptsInput.value : activeBudget);
+  };
   const applyPts = () => {
     store.updateFilter({ contractPoints: readPts() });
   };
@@ -210,21 +218,27 @@ export function renderContractsTab(container, state, store) {
   ptsInput?.addEventListener('keydown', e => {
     if (e.key === 'Enter') applyPts();
   });
+  unspentInput?.addEventListener('change', applyPts);
+  unspentInput?.addEventListener('keydown', e => {
+    if (e.key === 'Enter') applyPts();
+  });
   container.querySelector('#btn-reset-cpts')?.addEventListener('click', () => {
     store.updateFilter({ contractPoints: null });
   });
 
   container.querySelectorAll('#contract-goal-tabs .seg-btn').forEach(b => {
-    b.addEventListener('click', () => store.updateFilter({
-      contractPoints: readPts(),
-      contractGoal: b.getAttribute('data-cgoal'),
-    }));
+    b.addEventListener('click', () => {
+      const patch = { contractGoal: b.getAttribute('data-cgoal') };
+      if (unspentInput && unspentInput.value.trim()) patch.contractPoints = readPts();
+      store.updateFilter(patch);
+    });
   });
 
   container.querySelectorAll('#contract-world-tabs .seg-btn').forEach(b => {
-    b.addEventListener('click', () => store.updateFilter({
-      contractPoints: readPts(),
-      contractWorldFilter: b.getAttribute('data-cw'),
-    }));
+    b.addEventListener('click', () => {
+      const patch = { contractWorldFilter: b.getAttribute('data-cw') };
+      if (unspentInput && unspentInput.value.trim()) patch.contractPoints = readPts();
+      store.updateFilter(patch);
+    });
   });
 }
