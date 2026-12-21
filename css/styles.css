@@ -1038,6 +1038,71 @@ table.data-table.sticky-head th {
 .guide-details > summary::-webkit-details-marker { display: none; }
 .guide-details:not([open]) > summary { border-bottom: none; }
 
+/* Contracts Action Strip & Interactive Pin Controls */
+.action-strip {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 10px;
+  background: #181615;
+  border: 1px solid var(--border);
+  border-radius: 2px;
+}
+.action-strip-group {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+.action-strip-lbl {
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  margin-right: 2px;
+}
+.pin-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  width: fit-content;
+}
+.pin-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+.pin-btn {
+  padding: 1px 5px;
+  min-width: 19px;
+  height: 20px;
+  border-radius: 2px;
+  border: 1px solid var(--border);
+  background: var(--bg-inset);
+  color: var(--text-muted);
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.68rem;
+  font-weight: 700;
+  cursor: pointer;
+  line-height: 1;
+}
+.pin-btn:hover:not(:disabled) {
+  color: var(--text);
+  border-color: var(--amber);
+  background: var(--bg-row);
+}
+.pin-btn:disabled { opacity: 0.35; cursor: default; }
+.pin-btn.pin-unpin { color: var(--red); border-color: #5e2929; }
+.micro-bar {
+  width: 100%;
+  height: 3px;
+  background: var(--bg-inset);
+  border-radius: 1px;
+  overflow: hidden;
+}
+.micro-bar-fill { height: 100%; background: var(--amber); }
+.micro-bar-fill.is-max { background: var(--green); }
+
 .app-toast {
   position: fixed;
   right: 18px;

@@ -148,39 +148,73 @@ export function computeContractStatLoss(item, s) {
   return { missingLabel, relLossPct: null };
 }
 
-export function solveContractBuild(s, budgetPoints, goalKey = 'balanced') {
+export function solveContractBuild(s, budgetPoints, goalKey = 'balanced', opts = {}) {
   const ob = s?.obelisk_level || 0;
   const worlds = getWorldsUnlocked(s);
   const costRed = getContractCostReduction(s);
   const arr = s?.contracts_array || [];
-  const budget = Math.max(0, Number(budgetPoints) || 0);
+  const mode = opts.mode === 'unspent' ? 'unspent' : 'respec';
+  const pins = opts.pins && typeof opts.pins === 'object' ? opts.pins : {};
+  const spentOnSave = estimateSpentContractPoints(s);
+  const unspentBudget = Math.max(0, Number(opts.unspentBudget) || 0);
+  const budget = mode === 'unspent'
+    ? spentOnSave + unspentBudget
+    : Math.max(0, Number(budgetPoints) || 0);
 
   const items = CONTRACT_UPGRADES.map(upg => {
     const unlocked = upg.world <= worlds && ob >= upg.ob;
     const curLvl = arr[upg.idx] || 0;
     const effCap = getEffectiveContractCap(upg, s);
     const buy10 = getContractRangeCost(upg, curLvl, 10, costRed, effCap);
+    const curCost = getContractRangeCost(upg, 0, curLvl, costRed, effCap).total;
     const weight = getGoalWeight(upg, goalKey, s);
     return {
       ...upg,
       unlocked,
       curLvl,
+      curCost,
       effCap,
       buy1Cost: curLvl < effCap ? getContractLevelCost(upg, curLvl + 1, costRed) : 0,
       buy10Cost: buy10.total,
       buy10Count: buy10.bought,
       weight,
-      recLvl: 0,
-      recCost: 0,
+      pinned: false,
+      recLvl: mode === 'unspent' ? curLvl : 0,
+      recCost: mode === 'unspent' ? curCost : 0,
+      addedCost: 0,
       loss: null,
     };
   });
 
-  // Phase 1: Seed 1 level in each unlocked prerequisite ("Need 1 of Previous Upgrade")
-  let remaining = budget;
+  let remaining = mode === 'unspent' ? unspentBudget : budget;
+
+  // Apply user-pinned levels first
+  for (const it of items) {
+    if (!it.unlocked) continue;
+    if (pins[it.idx] !== undefined && pins[it.idx] !== null) {
+      const minLvl = mode === 'unspent' ? it.curLvl : 0;
+      const target = Math.max(minLvl, Math.min(it.effCap, Math.round(Number(pins[it.idx]) || 0)));
+      it.pinned = true;
+      if (mode === 'unspent') {
+        const addCost = getContractRangeCost(it, it.curLvl, target - it.curLvl, costRed, it.effCap).total;
+        it.recLvl = target;
+        it.addedCost = addCost;
+        it.recCost = it.curCost + addCost;
+        remaining -= addCost;
+      } else {
+        const totCost = getContractRangeCost(it, 0, target, costRed, it.effCap).total;
+        it.recLvl = target;
+        it.recCost = totCost;
+        remaining -= totCost;
+      }
+    }
+  }
+
+  // Phase 1 (Respec only): Seed 1 level in each unpinned unlocked prerequisite ("Need 1 of Previous Upgrade")
   const unlockedItems = items.filter(it => it.unlocked);
-  if (remaining > 0 && unlockedItems.length > 0) {
+  if (mode === 'respec' && remaining > 0 && unlockedItems.length > 0) {
     for (const it of unlockedItems) {
+      if (it.pinned) continue;
       const c1 = getContractLevelCost(it, 1, costRed);
       if (c1 <= remaining) {
         it.recLvl = 1;
@@ -193,6 +227,7 @@ export function solveContractBuild(s, budgetPoints, goalKey = 'balanced') {
   }
 
   const allocatePass = (predicate) => {
+    if (remaining <= 0) return;
     let iter = 0;
     while (iter++ < 2000) {
       let best = null;
@@ -201,7 +236,7 @@ export function solveContractBuild(s, budgetPoints, goalKey = 'balanced') {
 
       for (let i = 0; i < items.length; i++) {
         const it = items[i];
-        if (!it.unlocked || it.recLvl >= it.effCap || !predicate(it)) continue;
+        if (!it.unlocked || it.pinned || it.recLvl >= it.effCap || !predicate(it)) continue;
         if (i > 0 && items[i - 1].recLvl < 1) continue;
         const stepCost = getContractLevelCost(it, it.recLvl + 1, costRed);
         if (stepCost > remaining) continue;
@@ -216,6 +251,7 @@ export function solveContractBuild(s, budgetPoints, goalKey = 'balanced') {
       if (!best) break;
       best.recLvl += 1;
       best.recCost += bestStepCost;
+      if (mode === 'unspent') best.addedCost += bestStepCost;
       remaining -= bestStepCost;
     }
   };
@@ -235,8 +271,9 @@ export function solveContractBuild(s, budgetPoints, goalKey = 'balanced') {
     it.loss = it.unlocked ? computeContractStatLoss(it, s) : null;
   }
 
-  const spentOnSave = estimateSpentContractPoints(s);
-  const allocatedTotal = budget - remaining;
+  const overBudget = remaining < 0 ? -remaining : 0;
+  const unspentAllocated = mode === 'unspent' ? (unspentBudget - remaining) : 0;
+  const allocatedTotal = mode === 'unspent' ? (spentOnSave + unspentAllocated) : (budget - remaining);
 
   const basePts = s?.contract_points_rewarded || 10;
   const p2 = Math.min(100, s?.contract_double_points_chance || 0) / 100;
@@ -248,10 +285,14 @@ export function solveContractBuild(s, budgetPoints, goalKey = 'balanced') {
   return {
     ob,
     worlds,
+    mode,
     costRed,
     budget,
+    unspentBudget,
+    unspentAllocated,
     allocatedTotal,
-    remaining,
+    remaining: Math.max(0, remaining),
+    overBudget,
     spentOnSave,
     expectedPtsPerContract,
     items,

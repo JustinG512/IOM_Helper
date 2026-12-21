@@ -363,4 +363,19 @@ assert.strictEqual(store.manualChecks.w3_gen30, true, 'importManualChecks must r
 store.resetManualChecks();
 assert.strictEqual(Object.keys(store.manualChecks).length, 0, 'resetManualChecks must clear manual checks');
 
-console.log(`ALL VERIFICATIONS PASSED! (${totalRenders} full tab renders across 0-import + Worlds 1–4 [0..5 drones], Wiki Progression Advisor, W4 Playbook, Pierce Breakdown, Hide Completed, Workshop, Checklists, Gem Income, Save History Diff & Contracts verified)`);
+// 9. Verify v2.10.0 Features: Spend Unspent (No Respec), Interactive Pins & Changes Only Filter
+const unspentModel = solveContractBuild(store.exportData.stats, 0, 'stars', { mode: 'unspent', unspentBudget: 80000 });
+assert(unspentModel.items.every(it => it.delta >= 0), 'Spend Unspent mode must never lower any current Save upgrade level');
+assert(unspentModel.unspentAllocated > 0 && unspentModel.unspentAllocated <= 80000, 'Spend Unspent mode must allocate within unspent budget');
+
+const pinnedModel = solveContractBuild(store.exportData.stats, 677000, 'balanced', { mode: 'respec', pins: { 28: 18 } });
+assert.strictEqual(pinnedModel.items.find(x => x.idx === 28).recLvl, 18, 'Pinned All Star Multiplier (idx 28) must stay locked at 18');
+assert.strictEqual(pinnedModel.items.find(x => x.idx === 28).pinned, true, 'Pinned item must carry pinned=true');
+
+store.updateFilter({ contractMode: 'unspent', contractUnspent: 80000, contractChangesOnly: true });
+const unspentHost = makeMockContainer();
+renderContractsTab(unspentHost, store, store);
+assertCleanHtml(unspentHost.innerHTML, 'w4::contracts_unspent_changes_only');
+assert(unspentHost.innerHTML.includes('Spend Unspent (No Respec)'), 'Contracts tab must render Spend Unspent mode');
+
+console.log(`ALL VERIFICATIONS PASSED! (${totalRenders} full tab renders across 0-import + Worlds 1–4 [0..5 drones], Contracts Spend-Unspent/Pins/Action-Strip, Wiki Progression Advisor, Workshop, Checklists & Gem Income verified)`);

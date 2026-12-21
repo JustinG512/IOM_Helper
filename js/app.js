@@ -7,7 +7,7 @@ import { getWorldsUnlocked, getDroneSlotCount } from './engine/format.js';
 import { buildRoadmapCards } from './engine/roadmap.js';
 import { TAB_GROUPS, TAB_REGISTRY, TAB_MAP, VALID_TABS } from './tabs/registry.js';
 
-export const APP_VERSION = 'v2.9.0';
+export const APP_VERSION = 'v2.10.0';
 
 let toastTimer = null;
 function showToast(msg, isError = false) {

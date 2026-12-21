@@ -37,6 +37,9 @@ function savePrefs(storeObj) {
     contractGoal: storeObj.contractGoal,
     contractWorldFilter: storeObj.contractWorldFilter,
     contractPoints: storeObj.contractPoints,
+    contractMode: storeObj.contractMode,
+    contractUnspent: storeObj.contractUnspent,
+    contractChangesOnly: !!storeObj.contractChangesOnly,
     checklistTab: storeObj.checklistTab,
     hideCompleted: !!storeObj.hideCompleted,
   });
@@ -56,6 +59,10 @@ function createDefaultFilters(stats, hasSave = false, savedPrefs = {}) {
     contractGoal: savedPrefs.contractGoal || 'balanced',
     contractWorldFilter: savedPrefs.contractWorldFilter || 'all',
     contractPoints: typeof savedPrefs.contractPoints === 'number' ? savedPrefs.contractPoints : null,
+    contractMode: savedPrefs.contractMode === 'unspent' ? 'unspent' : 'respec',
+    contractUnspent: typeof savedPrefs.contractUnspent === 'number' ? savedPrefs.contractUnspent : 0,
+    contractChangesOnly: !!savedPrefs.contractChangesOnly,
+    contractPins: {},
     checklistTab: savedPrefs.checklistTab || 'w4',
     hideCompleted: !!savedPrefs.hideCompleted,
     statQuery: '',
@@ -113,9 +120,25 @@ export const store = {
 
   updateFilter(patch) {
     Object.assign(this, patch);
-    if ('playMode' in patch || 'contractGoal' in patch || 'contractWorldFilter' in patch || 'contractPoints' in patch || 'checklistTab' in patch || 'hideCompleted' in patch) {
+    if ('playMode' in patch || 'contractGoal' in patch || 'contractWorldFilter' in patch || 'contractPoints' in patch || 'contractMode' in patch || 'contractUnspent' in patch || 'contractChangesOnly' in patch || 'checklistTab' in patch || 'hideCompleted' in patch) {
       savePrefs(this);
     }
+    this.notify('tab');
+  },
+
+  setContractPin(idx, level) {
+    const next = { ...(this.contractPins || {}) };
+    if (level === null || level === undefined) {
+      delete next[idx];
+    } else {
+      next[idx] = level;
+    }
+    this.contractPins = next;
+    this.notify('tab');
+  },
+
+  clearContractPins() {
+    this.contractPins = {};
     this.notify('tab');
   },
 
